@@ -39,6 +39,9 @@ jobs:
           python3 kb.py index
           python3 kb.py site
 
+      - name: 敏感检查（发布前闸门，有问题就不发）
+        run: python3 kb.py scan --all
+
       - name: 提交
         run: |
           git config user.name "agent-kb bot"

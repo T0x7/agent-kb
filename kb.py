@@ -227,6 +227,103 @@ def validate(rec, path=None):
     return errs
 
 
+# ---------- 敏感信息检查与自动脱敏（发布闸门） ----------
+
+SENSITIVE_RULES = (
+    ("private-key", "high", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+    ("cred-url", "high", re.compile(r"[a-zA-Z][\w+.-]*://[^\s/:@]+:[^\s/@]+@")),
+    ("password", "high", re.compile(r"(?i)\b(passwd|password|secret|token|api[_-]?key)\b\s*[:=]\s*[\"']?[A-Za-z0-9/+_-]{6,}")),
+    ("mac", "medium", re.compile(r"(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f])")),
+    ("ipv4", "medium", re.compile(r"(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![\d.])")),
+    ("email", "medium", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]{2,}\b")),
+    ("local-path", "medium", re.compile(r"/(?:Users|home|Volumes)/[^\s\"'<>]+")),
+    ("phone-cn", "low", re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)")),
+)
+
+REPLACEMENTS = {
+    "mac": "<MAC>",
+    "ipv4": "<IP>",
+    "email": "<EMAIL>",
+    "local-path": "<PATH>",
+    "phone-cn": "<PHONE>",
+}
+
+RULE_LABEL = {
+    "private-key": "私钥内容",
+    "cred-url": "URL 里的账号密码",
+    "password": "疑似密码/密钥赋值",
+    "mac": "MAC 地址",
+    "ipv4": "IPv4 地址",
+    "email": "邮箱地址",
+    "local-path": "本机绝对路径",
+    "phone-cn": "手机号",
+}
+
+
+def _walk_strings(obj, fn, path="$"):
+    if isinstance(obj, str):
+        return fn(obj, path)
+    if isinstance(obj, list):
+        return [_walk_strings(x, fn, f"{path}[{i}]") for i, x in enumerate(obj)]
+    if isinstance(obj, dict):
+        return {k: _walk_strings(v, fn, f"{path}.{k}") for k, v in obj.items()}
+    return obj
+
+
+def find_sensitive(obj):
+    """返回 (高危列表, 中低危列表)，每项是 (规则, 路径)。"""
+    highs, mids = [], []
+
+    def visit(s, path):
+        for name, sev, rx in SENSITIVE_RULES:
+            if rx.search(s):
+                (highs if sev == "high" else mids).append((name, path))
+        return s
+
+    _walk_strings(obj, visit)
+    return highs, mids
+
+
+def redact_sensitive(obj):
+    """自动脱敏中低危项；凭据类（高危）不动，必须人工处理。返回 (新对象, 脱敏清单)。"""
+    done = []
+
+    def visit(s, path):
+        for name, sev, rx in SENSITIVE_RULES:
+            if sev == "high":
+                continue
+            s, n = rx.subn(REPLACEMENTS[name], s)
+            if n:
+                done.append((name, path, n))
+        return s
+
+    return _walk_strings(obj, visit), done
+
+
+def summarize_findings(findings):
+    agg = {}
+    for name, path, n in findings:
+        agg.setdefault(name, {"count": 0, "paths": []})
+        agg[name]["count"] += n
+        agg[name]["paths"].append(path)
+    lines = []
+    for name, info in agg.items():
+        uniq = sorted(set(info["paths"]))
+        more = " …" if len(uniq) > 3 else ""
+        lines.append(f"{RULE_LABEL.get(name, name)} ×{info['count']}（{', '.join(uniq[:3])}{more}）")
+    return "\n".join(lines)
+
+
+def sanitize_record(rec, no_redact=False):
+    """返回 (记录, 脱敏清单, 高危列表)。"""
+    if no_redact:
+        highs, _ = find_sensitive(rec)
+        return rec, [], highs
+    rec2, done = redact_sensitive(rec)
+    highs, _ = find_sensitive(rec2)
+    return rec2, done, highs
+
+
 def die(msg, code=1):
     print(f"错误：{msg}", file=sys.stderr)
     sys.exit(code)
@@ -284,6 +381,12 @@ def cmd_add(a):
     today = date.today().isoformat()
     rec.setdefault("created", today)
     rec["updated"] = today
+    rec, findings, highs = sanitize_record(rec, a.no_redact)
+    if highs:
+        die("发现凭据类敏感信息，必须先手动处理再入库：\n" + "\n".join(
+            f"  - {RULE_LABEL.get(n, n)}  @{pth}" for n, pth in highs))
+    if findings:
+        print("已自动脱敏：\n  " + summarize_findings(findings))
     errs = validate(rec)
     if errs:
         die("记录未通过校验：\n  - " + "\n  - ".join(errs))
@@ -693,6 +796,12 @@ def issue_body(rec):
 
 def cmd_submit(a):
     rec = json.loads(Path(a.file).read_text(encoding="utf-8") if a.file != "-" else sys.stdin.read())
+    rec, findings, highs = sanitize_record(rec, a.no_redact)
+    if highs:
+        die("发现凭据类敏感信息，不能投稿：\n" + "\n".join(
+            f"  - {RULE_LABEL.get(n, n)}  @{pth}" for n, pth in highs))
+    if findings:
+        print("已自动脱敏：\n  " + summarize_findings(findings))
     errs = validate(rec)
     if errs:
         die("记录未通过校验：\n  - " + "\n  - ".join(errs))
@@ -737,6 +846,12 @@ def cmd_import_issues(a):
         except Exception as e:  # noqa: BLE001
             print(f"  ! issue #{it.get('number')} JSON 解析失败：{e}")
             continue
+        rec, findings, highs = sanitize_record(rec)
+        if highs:
+            print(f"  ! issue #{it.get('number')} 含凭据类敏感信息，已跳过")
+            continue
+        if findings:
+            print(f"  · issue #{it.get('number')} 自动脱敏：{summarize_findings(findings)}")
         errs = validate(rec)
         if errs:
             print(f"  ! issue #{it.get('number')} 未通过校验：{errs[0]}")
@@ -751,6 +866,41 @@ def cmd_import_issues(a):
     print(f"导入 {n} 条（共扫到 {len(issues)} 个 issue）")
 
 
+def cmd_scan(a):
+    if a.all:
+        targets = sorted(RECORDS.glob("*.json")) if RECORDS.exists() else []
+        for extra in ("index.json", "llms.txt", "index.html", "README.md", "SKILL.md"):
+            p = ROOT / extra
+            if p.exists():
+                targets.append(p)
+    elif a.file:
+        targets = [Path(a.file)]
+    else:
+        die("给一个文件路径，或用 --all 扫全部")
+    bad = 0
+    for p in targets:
+        text = p.read_text(encoding="utf-8", errors="replace")
+        if p.suffix == ".json":
+            try:
+                obj = json.loads(text)
+            except Exception as e:  # noqa: BLE001
+                print(f"✗ {p.name}: JSON 解析失败 {e}")
+                bad += 1
+                continue
+            highs, mids = find_sensitive(obj)
+        else:
+            highs, mids = find_sensitive(text)
+        if highs or mids:
+            print(f"✗ {p.name}")
+            for name, path in highs:
+                print(f"    [高危·必须人工处理] {RULE_LABEL.get(name, name)}  @{path}")
+            for name, path in mids:
+                print(f"    [建议脱敏] {RULE_LABEL.get(name, name)}  @{path}")
+            bad += 1
+    print(f"扫描 {len(targets)} 个文件，发现 {bad} 个有问题")
+    sys.exit(1 if bad else 0)
+
+
 def main():
     ap = argparse.ArgumentParser(prog="kb.py", description="agent-kb：带环境指纹的排障知识库")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -762,7 +912,13 @@ def main():
     p = sub.add_parser("add", help="校验并写入一条记录（默认读 stdin）")
     p.add_argument("-f", "--file", default="-")
     p.add_argument("--force", action="store_true")
+    p.add_argument("--no-redact", action="store_true", help="跳过自动脱敏（高危凭据仍然拒收）")
     p.set_defaults(fn=cmd_add)
+
+    p = sub.add_parser("scan", help="敏感信息检查（发布前闸门）")
+    p.add_argument("file", nargs="?")
+    p.add_argument("--all", action="store_true", help="扫描全部记录与已发布产物")
+    p.set_defaults(fn=cmd_scan)
 
     p = sub.add_parser("search", help="检索")
     p.add_argument("query", nargs="*")
@@ -822,6 +978,7 @@ def main():
     p.add_argument("file")
     p.add_argument("--repo", help="owner/name；不给就只打印 issue 内容")
     p.add_argument("--label", default="kb:record")
+    p.add_argument("--no-redact", action="store_true", help="跳过自动脱敏（高危凭据仍然拒收）")
     p.set_defaults(fn=cmd_submit)
 
     p = sub.add_parser("import-issues", help="把带 kb:approved 标签的 issue 导入成记录")
