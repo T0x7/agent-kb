@@ -45,11 +45,11 @@
     {
       "result": "worked",
       "date": "2026-11-13",
-      "by": "thomas",
+      "by": "T0x7",
       "note": "1024² 比 512² 快 3.6 倍"
     }
   ],
-  "origin": "seed：Thomas 本机会话实测",
+  "origin": "seed：T0x7 本机实测",
   "created": "2026-12-09",
   "updated": "2026-12-09"
 }

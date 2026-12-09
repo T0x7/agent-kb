@@ -28,11 +28,11 @@
     {
       "result": "worked",
       "date": "2026-11-18",
-      "by": "thomas",
+      "by": "T0x7",
       "note": "复现了写入失败，改数据盘后正常"
     }
   ],
-  "origin": "seed：Thomas 本机会话实测",
+  "origin": "seed：T0x7 本机实测",
   "created": "2026-12-09",
   "updated": "2026-12-09"
 }
