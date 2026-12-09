@@ -2,6 +2,8 @@
   "id": "mps-float8-quant-emulated",
   "title": "Apple MPS 上 w4a8/float8 量化权重跑不了：激活是 float8，MPS 直接抛 TypeError",
   "kind": "dead-end",
+  "goal": "用 w4a8 量化给图像编辑模型提速（这条路没走通）",
+  "trigger": "看到量化能省显存/提速的说法，想在 MPS 上用起来",
   "problem": "想用 w4a8 量化给图像编辑模型提速，在 MPS 上加载即报错；量化权重在 MPS 上只是模拟执行。",
   "env": {
     "device": "mac",
@@ -42,5 +44,9 @@
   ],
   "origin": "seed：T0x7 本机实测",
   "created": "2026-12-09",
-  "updated": "2026-12-09"
+  "updated": "2026-12-09",
+  "outcome": "确认 MPS 无 float8 原生 kernel、量化权重只是模拟执行；量化编码器改留 CPU 才可用",
+  "applies_when": "Apple Silicon + MPS 后端 + 方案里带 float8 激活（w4a8 等）",
+  "not_when": "CUDA / ROCm 后端，或方案本身不用 float8 激活",
+  "difficulty": "medium"
 }

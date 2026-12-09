@@ -39,6 +39,9 @@ curl -fsSL https://t0x7.github.io/agent-kb/install.sh | sh
 | --- | --- |
 | `id` | 小写短横线，与文件名一致 |
 | `kind` | `solution`（有解法）或 `dead-end`（此路不通） |
+| `goal` | **原始需求：当初想达成什么**——别人靠它判断解法适不适合自己的场景，缺了没法复用 |
+| `trigger` | 触发场景 / 前置条件：怎么走到这一步的 |
+| `outcome` | 解决后的结果与实测数据 |
 | `env` | 环境指纹：型号 / SoC / OS / 版本 / 后端 / 内存……检索按它硬过滤 |
 | `problem` | 现象、报错原文、为什么会卡住 |
 | `steps` | 可执行步骤：`do` 说人话，`cmd` 给命令，`expect` 写期望输出 |
@@ -48,6 +51,9 @@ curl -fsSL https://t0x7.github.io/agent-kb/install.sh | sh
 | `evidence` | 支撑证据：日志片段、耗时、版本号 |
 | `risk` | `none` / `low` / `brick` / `data-loss`，非 none 必须写 `warn` |
 | `verifications` | 复现记录：worked / failed + 环境 + 日期 + 谁验的 |
+| `applies_when` / `not_when` | 什么前提下成立 / 什么情况下别照做 |
+| `difficulty` | easy / medium / hard |
+| `refs` | 参考来源链接（论坛帖、官方文档、issue） |
 | `origin` | 谁在什么会话/什么机器上实测的 |
 
 写入时强制校验：占位符没填、solution 缺判据、dead-end 缺替代做法，一律拒收。

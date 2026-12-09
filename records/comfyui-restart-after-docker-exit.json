@@ -2,6 +2,8 @@
   "id": "comfyui-restart-after-docker-exit",
   "title": "退出 Docker 后必须重启 ComfyUI：否则 MPS 分配碎片导致换页，小分辨率反而更慢",
   "kind": "solution",
+  "goal": "把 ComfyUI 单步 176 秒压下来，恢复可用的出图速度",
+  "trigger": "退出 Docker 再进推理，速度异常慢，怀疑是算力不够",
   "problem": "推理慢到 176 秒/步，怀疑是算力不够或该降分辨率；真因是旧 ComfyUI 实例的 MPS 分配碎片导致换页。",
   "env": {
     "device": "mac",
@@ -51,5 +53,9 @@
   ],
   "origin": "seed：T0x7 本机实测",
   "created": "2026-12-09",
-  "updated": "2026-12-09"
+  "updated": "2026-12-09",
+  "outcome": "完整重启 ComfyUI 后 1024² 单步 49 秒（比 512² 还快 3.6 倍）",
+  "applies_when": "内存吃紧的 Apple Silicon（如 64G），且反复启停 ComfyUI / Docker",
+  "not_when": "内存充裕、不会反复重启实例的场景，一般不会触发",
+  "difficulty": "easy"
 }

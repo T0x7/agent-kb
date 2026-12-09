@@ -38,7 +38,7 @@ WORD_RE = re.compile(r"[a-z0-9_.\-]+")
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 
 FIELD_WEIGHTS = (
-    ("title", 3.0), ("tags", 3.0), ("id", 2.0), ("problem", 2.0), ("env", 2.0),
+    ("title", 3.0), ("tags", 3.0), ("goal", 3.0), ("id", 2.0), ("problem", 2.0), ("env", 2.0),
     ("steps", 1.0), ("verify", 1.0), ("tried_failed", 1.0), ("evidence", 1.0),
     ("instead", 1.0), ("warn", 0.5),
 )
@@ -189,9 +189,13 @@ def validate(rec, path=None):
         errs.append("id 还是模板占位符，先把 kb.py new 的模板填完")
     if "TODO" in json.dumps(rec, ensure_ascii=False):
         errs.append("还有 TODO 占位符没填（kb.py new 的模板不能直接提交）")
-    for f in ("id", "title", "kind", "problem", "env", "steps", "created", "updated"):
+    for f in ("id", "title", "kind", "goal", "problem", "env", "steps", "created", "updated"):
         if f not in rec:
             errs.append(f"缺字段 {f}")
+    if rec.get("difficulty") and rec["difficulty"] not in ("easy", "medium", "hard"):
+        errs.append("difficulty 只能是 easy / medium / hard")
+    if rec.get("refs") is not None and not isinstance(rec["refs"], list):
+        errs.append("refs 必须是字符串数组")
     rid = rec.get("id")
     if rid and not ID_RE.match(str(rid)):
         errs.append("id 只能是小写字母/数字/连字符，3-81 字符")
@@ -353,12 +357,19 @@ def cmd_new(a):
         "id": TEMPLATE_ID,
         "title": "一句话说清：什么环境下什么问题怎么解决",
         "kind": "solution",
+        "goal": "原始需求：当初想达成什么（别人靠这条判断解法适不适合自己的场景）",
+        "trigger": "触发场景：怎么走到这一步、前置条件是什么",
         "problem": "现象 / 报错原文 / 为什么会卡住（写清是模型不可能知道的长尾事实）",
         "env": {"device": "TODO", "os": "TODO", "version": "TODO"},
         "steps": [{"do": "第一步要做什么", "cmd": "可直接执行的命令（可选）", "expect": "期望输出或现象"}],
         "verify": {"cmd": "别人复现时用来判定成功的命令", "expect": "成功时的输出"},
         "tried_failed": [{"what": "试过但没用的做法", "result": "为什么没用"}],
+        "outcome": "解决后的结果（最终达成什么、实测数据）",
+        "applies_when": "适用条件：什么前提下这条解法成立",
+        "not_when": "不适用条件：什么情况下别照做",
+        "difficulty": "easy",
         "evidence": ["支撑这条记录的实测证据（日志片段、耗时、版本号）"],
+        "refs": ["参考来源链接（论坛、官方文档、issue）"],
         "risk": "none",
         "tags": ["TODO"],
         "origin": "谁在什么会话里实测的",
@@ -467,6 +478,10 @@ def cmd_show(a):
     print(f"env: {env_str(rec)}")
     if rec.get("warn"):
         print(f"⚠ {rec['warn']}")
+    if rec.get("goal"):
+        print(f"\n需求：{rec.get('goal')}")
+    if rec.get("trigger"):
+        print(f"触发：{rec.get('trigger')}")
     print(f"\n问题：{rec.get('problem')}")
     print("\n步骤：")
     for i, s in enumerate(rec.get("steps") or [], 1):
@@ -494,6 +509,19 @@ def cmd_show(a):
         print("\n证据：")
         for e in ev:
             print(f"  - {e}")
+    if rec.get("outcome"):
+        print(f"\n结果：{rec.get('outcome')}")
+    if rec.get("applies_when"):
+        print(f"\n适用：{rec.get('applies_when')}")
+    if rec.get("not_when"):
+        print(f"不适用：{rec.get('not_when')}")
+    if rec.get("difficulty"):
+        print(f"\n难度：{rec.get('difficulty')}")
+    refs = rec.get("refs") or []
+    if refs:
+        print("\n参考：")
+        for x in refs:
+            print(f"  - {x}")
     vs = rec.get("verifications") or []
     if vs:
         print("\n验证记录：")
@@ -587,6 +615,7 @@ input,select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-r
 .b-risk{background:var(--riskbg);color:var(--risk)}
 .b-conf{background:var(--code);color:var(--mut)}
 .env{color:var(--mut);font-size:12px;word-break:break-all}
+.goal{color:var(--mut);font-size:12.5px;margin:-2px 0 4px;line-height:1.45}
 .mut{color:var(--mut)}
 h2{font-size:18px;margin:0 0 8px}
 h4{margin:18px 0 6px;font-size:13px;color:var(--mut);font-weight:600;letter-spacing:.02em}
@@ -623,7 +652,7 @@ td:first-child{color:var(--mut)}
 </div>
 <script>
 const D = /*__DATA__*/null;
-const W = {title:3,tags:3,id:2,problem:2,env:2,steps:1,verify:1,tried_failed:1,evidence:1,instead:1,warn:.5};
+const W = {title:3,tags:3,goal:3,id:2,problem:2,env:2,steps:1,verify:1,tried_failed:1,evidence:1,instead:1,warn:.5,trigger:1,outcome:1};
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cjk = s => (String(s||'').match(/[\u4e00-\u9fff]/g)||[]);
 const MIN_COV = 0.4;
@@ -685,6 +714,7 @@ function render(){
       + '<span class="badge b-'+esc(r.kind)+'">'+esc(r.kind)+'</span>'
       + '<span class="badge b-conf">'+esc(c.label)+'</span>'+risk
       + '<h3>'+esc(r.title)+'</h3>'
+      + (r.goal ? '<div class="goal">'+esc(r.goal)+'</div>' : '')
       + '<div class="env">'+esc(Object.entries(r.env||{}).map(([k,v])=>k+'='+v).join('  '))+'</div>'
       + '</div>';
   }).join('') : '<div class="empty">没有命中。环境过滤是硬过滤，放宽请清空环境值。</div>';
@@ -700,6 +730,8 @@ function detail(id){
     + (r.risk && r.risk!=='none' ? '<span class="badge b-risk">risk='+esc(r.risk)+'</span>' : '')
     + '<div class="mut" style="font-size:12px;margin-top:4px">'+esc(r.id)+'</div>';
   if (r.warn) h += '<div class="warn">⚠ '+esc(r.warn)+'</div>';
+  if (r.goal) h += '<h4>需求（当初想达成什么）</h4><div>'+esc(r.goal)+'</div>';
+  if (r.trigger) h += '<h4>触发场景</h4><div>'+esc(r.trigger)+'</div>';
   h += '<h4>问题</h4><div>'+esc(r.problem)+'</div>';
   h += '<h4>环境指纹</h4><table>'+Object.entries(r.env||{}).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+esc(v)+'</td></tr>').join('')+'</table>';
   h += '<h4>步骤</h4><ol>'+(r.steps||[]).map(s =>
@@ -712,6 +744,11 @@ function detail(id){
      const env = Object.entries(v.env||{}).map(([k,val])=>k+'='+val).join(' ');
      return '<li>'+esc(v.date)+' · <b>'+esc(v.result)+'</b> · '+esc(v.by||'?')+(env?' · '+esc(env):'')+(v.note?' · '+esc(v.note):'')+'</li>';
   }).join('')+'</ul>';
+  if (r.outcome) h += '<h4>结果</h4><div>'+esc(r.outcome)+'</div>';
+  if (r.applies_when) h += '<h4>适用条件</h4><div>'+esc(r.applies_when)+'</div>';
+  if (r.not_when) h += '<h4>不适用</h4><div class="mut">'+esc(r.not_when)+'</div>';
+  if (r.difficulty) h += '<h4>难度</h4><div>'+esc(r.difficulty)+'</div>';
+  if ((r.refs||[]).length) h += '<h4>参考</h4><ul>'+r.refs.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
   h += '<h4>来源</h4><div class="mut">'+esc(r.origin||'-')+' · created '+esc(r.created)+' · updated '+esc(r.updated)+'</div>';
   $('detail').innerHTML = h;
 }

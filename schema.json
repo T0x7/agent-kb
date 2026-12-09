@@ -6,6 +6,7 @@
     "id",
     "title",
     "kind",
+    "goal",
     "problem",
     "env",
     "steps",
@@ -172,6 +173,41 @@
     "updated": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "goal": {
+      "type": "string",
+      "minLength": 6,
+      "description": "原始需求：当初想达成什么。别人靠它判断解法是否适用"
+    },
+    "trigger": {
+      "type": "string",
+      "description": "触发场景 / 前置条件：怎么走到这一步"
+    },
+    "outcome": {
+      "type": "string",
+      "description": "解决后的结果与实测数据"
+    },
+    "applies_when": {
+      "type": "string",
+      "description": "适用条件：什么前提下成立"
+    },
+    "not_when": {
+      "type": "string",
+      "description": "不适用条件：什么情况下别照做"
+    },
+    "difficulty": {
+      "enum": [
+        "easy",
+        "medium",
+        "hard"
+      ]
+    },
+    "refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "参考来源链接"
     }
   }
 }
