@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>别把大文件暂存到 QNAP 的 /tmp：只有 64MB tmpfs · agent-kb</title>
+<meta name="description" content="在 NAS 上中转几百 MB 的固件 / 镜像包">
+<meta property="og:title" content="别把大文件暂存到 QNAP 的 /tmp：只有 64MB tmpfs · agent-kb">
+<meta property="og:description" content="在 NAS 上中转几百 MB 的固件 / 镜像包">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "别把大文件暂存到 QNAP 的 /tmp：只有 64MB tmpfs", "description": "在 NAS 上中转几百 MB 的固件 / 镜像包", "dateModified": "2026-12-09", "url": "https://t0x7.github.io/agent-kb/entries/nas-tmp-64mb-tmpfs.html"}</script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="index.html">首页</a><a href="docs/index.html">使用教程</a><a href="legend.html">图例</a><a href="review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>别把大文件暂存到 QNAP 的 /tmp：只有 64MB tmpfs</h1><div><span class="badge b-verified">verified</span><span class="badge b-dead">dead-end</span><span class="badge b-low">已验证×1</span></div><div class="eid">nas-tmp-64mb-tmpfs</div><p class="lead">在 NAS 上中转几百 MB 的固件 / 镜像包</p><div class="mut small">触发场景：把大包放 /tmp 后写入失败，报错看起来像磁盘满了</div><h2>环境指纹</h2><table><tr><td>device</td><td>nas</td></tr><tr><td>vendor</td><td>qnap</td></tr><tr><td>os</td><td>qts-5</td></tr></table><h2>问题</h2><p>在 NAS 上做固件/镜像中转时把暂存放 /tmp，大文件直接写失败，报错却像磁盘满。</p><h2>步骤</h2><ol><li><b>把几百 MB 的包放 /tmp</b><pre>cp fw.img /tmp/</pre><div class="mut small">期望：No space left on device（tmpfs 仅 64MB）</div></li></ol><h2>替代做法</h2><div class='card'>暂存用数据盘目录，例如 /share/CACHEDEV2_DATA/.tmp</div><h2>结果</h2><p>改用数据盘目录（如 /share/CACHEDEV2_DATA/.tmp）后传输正常</p><h2>适用条件</h2><p>QNAP 上 /tmp 是 64MB tmpfs 的机型</p><h2>不适用</h2><p class='mut'>/tmp 是真实磁盘分区的系统：先跑 df -h /tmp 确认再决定</p><div class="mut small">难度：easy</div><h2>验证记录</h2><ul><li>2026-11-18 · <b>worked</b> · T0x7 · 复现了写入失败，改数据盘后正常</li></ul><div class="mut small">标签：<span class="tag">nas</span><span class="tag">qnap</span><span class="tag">tmp</span><span class="tag">tmpfs</span><span class="tag">暂存</span></div><h2>相关条目</h2><ul><li><a href="qnap-qts-web-port-10301.html">QNAP QTS 5 的 Web 管理界面真实端口是 https://10301，不是 8080 也不是 443</a></li></ul><div class="card" style="margin-top:24px"><b>这条对你有用吗？</b><div class="mut small">有用就回复一句；已经失效了<a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview&title=过期：nas-tmp-64mb-tmpfs" rel="noopener">报一条 issue</a>。</div><div class="mut small">原始 Markdown：<a href="https://t0x7.github.io/agent-kb/entries/nas-tmp-64mb-tmpfs.md">entries/nas-tmp-64mb-tmpfs.md</a></div></div><p class="mut small"><a href="https://t0x7.github.io/agent-kb/index.json">index.json</a> · <a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a> · <a href="https://t0x7.github.io/agent-kb/entries/nas-tmp-64mb-tmpfs.md">给 agent 的原文</a></p>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>

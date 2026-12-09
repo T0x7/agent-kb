@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>图例 · agent-kb</title>
+<meta name="description" content="solution / dead-end / verified / risk / 可能过期 各是什么意思。">
+<meta property="og:title" content="图例 · agent-kb">
+<meta property="og:description" content="solution / dead-end / verified / risk / 可能过期 各是什么意思。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="index.html">首页</a><a href="docs/index.html">使用教程</a><a href="legend.html" class="on">图例</a><a href="review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>图例</h1><p class="lead">这些标签在站点、CLI、index.json 里含义一致。</p><h2>type（条目类型）</h2><table><tr><th>值</th><th>含义</th></tr><tr><td><span class="badge b-verified">solution</span></td><td>有可复现的解法，附 verify 判据。</td></tr><tr><td><span class="badge b-dead">dead-end</span></td><td>此路不通。必须写 instead（替代做法），否则只是抱怨。</td></tr></table><h2>status（验证状态）</h2><table><tr><th>值</th><th>含义</th></tr><tr><td><span class="badge b-verified">verified</span></td><td>有人实测跑通并留下验证记录。</td></tr><tr><td><span class="badge b-exp">experimental</span></td><td>只跑过一部分，或环境不完全对得上。</td></tr><tr><td><span class="badge b-dep">deprecated</span></td><td>已失效（固件升级、方案改了）。写清为什么废弃。</td></tr></table><h2>验证计数</h2><p><span class="badge b-low">已验证×3</span> = 有 3 条 worked 记录；<span class="badge b-low">已验证×1（失败2）</span> = 别人在你的环境里试过并失败了，也很有价值。</p><h2>risk（风险等级）</h2><table><tr><th>值</th><th>含义</th></tr><tr><td><span class="badge b-low">none</span></td><td>只读或可逆操作。</td></tr><tr><td><span class="badge b-low">low</span></td><td>有副作用但容易恢复（如开一个监听端口）。</td></tr><tr><td><span class="badge b-risk">brick</span></td><td>可能变砖 / 无法开机。执行前务必读 warn。</td></tr><tr><td><span class="badge b-risk">data-loss</span></td><td>可能丢数据。</td></tr></table><h2>其它</h2><table><tr><th>标记</th><th>含义</th></tr><tr><td><span class="badge b-stale">可能过期</span></td><td>距 last_verified 超过 180 天未复审，建议重跑一次 verify。</td></tr><tr><td>goal</td><td>原始需求——判断这条解法适不适合你的场景，先看它。</td></tr><tr><td>applies_when / not_when</td><td>什么前提下成立 / 什么情况下别照做。</td></tr></table>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>

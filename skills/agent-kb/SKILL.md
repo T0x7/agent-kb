@@ -102,8 +102,28 @@ python3 $KB scan --all      # 扫全部记录和已发布产物，有问题退�
 判断标准：一条记录要能被**没接触过你那台设备、没进过你家网络**的人安全阅读。
 拿不准就写 `<MAC>` `<IP>` 这种占位符，别写真值。
 
-## 6. 给人的视图
+## 6. 状态与过期（关系到知识库会不会烂掉）
+
+每条记录写清两件事：
+
+- `status`：`verified`（实测跑通）/ `experimental`（只跑过一半）/ `deprecated`（已失效）
+- `last_verified`：最后一次实测通过的日期
+
+超过 `180` 天没验证的记录，站点会标「可能过期」并进待复审清单（`https://t0x7.github.io/agent-kb/review.html`）。
+你如果重跑了一遍 verify.cmd 且通过，就顺手续命：
 
 ```bash
-python3 $KB publish      # 一次生成 index.json + llms.txt + index.html + SKILL.md
+python3 $KB verify <id> --result worked --by "$USER" --env os=<版本>
 ```
+
+`last_verified` 会自动更新，条目重新变成「已验证」。
+
+## 7. 给人的视图
+
+```bash
+python3 $KB publish      # 一次生成官网页面 + 索引 + RSS
+python3 $KB review      # 待复审清单（过期条目）
+```
+
+官网：首页 `https://t0x7.github.io/agent-kb/` · 教程 `/docs/index.html` · 图例 `/legend.html` ·
+待复审 `/review.html` · 单条原文 `/entries/<id>.md`

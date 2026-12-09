@@ -3,180 +3,85 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>agent-kb · agent 排障知识库</title>
-<style>
-:root{--bg:#fbfbf9;--fg:#1d1f21;--mut:#6b7178;--line:#e2e4e7;--card:#fff;--ok:#0f7b4f;--okbg:#e6f4ed;--dead:#9a5b00;--deadbg:#fdf1dc;--risk:#b3261e;--riskbg:#fdeceb;--code:#f3f4f6;--acc:#2a5db0}
-@media (prefers-color-scheme:dark){:root{--bg:#15171a;--fg:#e8eaed;--mut:#9aa1a9;--line:#2c3036;--card:#1c1f23;--ok:#5fd0a0;--okbg:#12301f;--dead:#e0a84a;--deadbg:#33260f;--risk:#f08a80;--riskbg:#3a1815;--code:#23272c;--acc:#7aa7e8}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
-header{padding:20px 24px 12px;border-bottom:1px solid var(--line)}
-h1{margin:0;font-size:19px}
-.sub{color:var(--mut);font-size:13px;margin-top:4px}
-.wrap{display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:0;min-height:calc(100vh - 96px)}
-.left{border-right:1px solid var(--line);padding:16px;overflow:auto;max-height:calc(100vh - 96px)}
-.right{padding:20px 24px;overflow:auto;max-height:calc(100vh - 96px)}
-input,select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);width:100%}
-.row{display:flex;gap:8px;margin-bottom:10px}
-.row>*{flex:1}
-.card{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
-.card:hover,.card.on{border-color:var(--acc)}
-.card h3{margin:6px 0 4px;font-size:14px;line-height:1.45}
-.badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin-right:5px;vertical-align:middle}
-.b-solution{background:var(--okbg);color:var(--ok)}
-.b-dead-end{background:var(--deadbg);color:var(--dead)}
-.b-risk{background:var(--riskbg);color:var(--risk)}
-.b-conf{background:var(--code);color:var(--mut)}
-.env{color:var(--mut);font-size:12px;word-break:break-all}
-.goal{color:var(--mut);font-size:12.5px;margin:-2px 0 4px;line-height:1.45}
-.mut{color:var(--mut)}
-h2{font-size:18px;margin:0 0 8px}
-h4{margin:18px 0 6px;font-size:13px;color:var(--mut);font-weight:600;letter-spacing:.02em}
-pre{background:var(--code);padding:9px 11px;border-radius:6px;overflow:auto;margin:6px 0;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
-ol,ul{margin:6px 0;padding-left:22px}
-li{margin:4px 0}
-table{border-collapse:collapse;font-size:13px}
-td{border:1px solid var(--line);padding:3px 9px}
-td:first-child{color:var(--mut)}
-.warn{background:var(--riskbg);color:var(--risk);padding:8px 11px;border-radius:6px;margin:10px 0;font-size:13px}
-.box{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card)}
-.x{color:var(--dead)}
-.empty{color:var(--mut);padding:24px 0}
-@media (max-width:860px){.wrap{grid-template-columns:1fr}.left{border-right:0;border-bottom:1px solid var(--line);max-height:none}.right{max-height:none}}
-</style>
+<title>agent-kb — agent 排障知识库 · agent-kb</title>
+<meta name="description" content="把 agent 排过的坑公开出来：需求、环境指纹、可复现判据、验证记录。">
+<meta property="og:title" content="agent-kb — agent 排障知识库 · agent-kb">
+<meta property="og:description" content="把 agent 排过的坑公开出来：需求、环境指纹、可复现判据、验证记录。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+
 </head>
 <body>
-<header>
-  <h1>agent-kb · agent 排障知识库</h1>
-  <div class="sub" id="stats"></div>
-</header>
-<div class="wrap">
-  <div class="left">
-    <div class="row"><input id="q" placeholder="关键词，例如 adb / 换页 / 端口"></div>
-    <div class="row">
-      <select id="kind"><option value="">全部类型</option><option value="solution">solution</option><option value="dead-end">dead-end</option></select>
-      <select id="envk"><option value="">环境维度…</option></select>
-    </div>
-    <div class="row" id="envvrow" style="display:none"><input id="envv" placeholder="环境值（子串匹配，留空=只看有这个维度的）"></div>
-    <div class="row" style="align-items:center"><label class="mut" style="font-size:12px"><input type="checkbox" id="any" style="width:auto;margin-right:6px">宽松匹配（关键词覆盖率低于 40% 也显示）</label></div>
-    <div id="list"></div>
-  </div>
-  <div class="right" id="detail"><div class="empty">左边选一条记录。</div></div>
-</div>
-<script>
-const D = [{"id": "a40i-box-adb-tcp-5555", "title": "全志 A40i 电视盒子（AOSP 7.1.1 eng）开启 adb over TCP 5555 并开机自启", "kind": "solution", "goal": "拿到一台完全陌生的 A40i 电视盒子，需要开启 adb 调试，才能装应用、看内部状态、排查问题", "trigger": "设备到手，没有厂商文档、没有社区指引，不知道从哪下手", "problem": "拿到一台 A40i/sun8iw11p1 盒子，不知道怎么开 adb 调试；没有文档、没有厂商支持页面。", "env": {"device": "tv-box", "soc": "sun8iw11p1", "board": "a40-p1", "os": "android-7.1.1", "build": "eng/test-keys"}, "steps": [{"do": "先确认构建类型：eng/userdebug + ro.secure=0 时 adbd 本身就以 root 跑，不需要 su", "cmd": "adb shell 'getprop ro.debuggable; getprop ro.secure; getprop ro.build.type'", "expect": "1 / 0 / eng"}, {"do": "开 5555 监听（setprop 关机即失效，只是第一步）", "cmd": "adb shell 'setprop service.adb.tcp.port 5555; stop adbd; start adbd'"}, {"do": "把开机自启写成 init service 放进 /system/etc/init/adb-tcp.rc（Android 7.x 会解析该目录），文件权限 644", "expect": "重启后 getprop init.svc.adb-tcp 返回 running", "note": "rc 的具体写法见 android-dev-node-perm-reset-on-boot 那条里的同款模板，那份是实测过的"}], "verify": {"cmd": "adb connect <IP>:5555 && adb shell id", "expect": "uid=0(root) gid=0(root)"}, "tried_failed": [{"what": "用 SuperSU 的 su 提权来开 adb", "result": "su 无 setuid 位，daemonsu 2018 年已停更；eng 构建根本不需要 su"}], "evidence": ["监听面只有 5037(本地) + 5555(自己开的)，无厂商远程后门", "实测 adb shell id 为 uid=0"], "risk": "low", "warn": "开 5555 后同网段任何人都能 root 操作这台设备，只在可信网络里开。", "tags": ["adb", "android", "tv-box", "全志", "root"], "verifications": [{"result": "worked", "date": "2026-11-17", "by": "T0x7", "note": "本机实测（MAC 已脱敏）"}], "origin": "seed：T0x7 本机实测", "created": "2026-12-09", "updated": "2026-12-09", "outcome": "adb connect 拿到 root shell（uid=0），后续还能靠 init service 持久化设备节点权限", "applies_when": "AOSP 7.1.1 eng/test-keys 且 ro.secure=0 的盒子（adbd 本身以 root 跑）", "not_when": "ro.secure=1 的量产固件：走不通这条路，需要刷机或厂商漏洞", "difficulty": "medium"}, {"id": "android-dev-node-perm-reset-on-boot", "title": "Android 设备节点权限重启后被重置：改权限要靠 init service，不能只 chmod", "kind": "solution", "goal": "让串口设备节点 /dev/ttyS4 只对指定用户可读写，并且重启后仍然保持", "trigger": "直接 chmod 660 当场生效，但重启后被内核重建的节点打回 666/777", "problem": "chmod 660 /dev/ttyS4 当场生效，重启后被打回 666/777，厂商内核 ueventd.rc 里没有对应规则。", "env": {"device": "tv-box", "soc": "sun8iw11p1", "os": "android-7.1.1"}, "steps": [{"do": "写一个 init service 放在 /system/etc/init/xxx.rc（Android 7.x init 会解析该目录）", "cmd": "service fixperm /system/bin/sh -c 'chmod 660 /dev/ttyS4'\n    class late_start\n    user root\n    oneshot\non property:sys.boot_completed=1\n    start fixperm"}, {"do": "重启后确认 service 跑过且权限正确", "cmd": "getprop init.svc.fixperm; ls -l /dev/ttyS4", "expect": "stopped（oneshot 正常结束）且权限为 crw-rw----"}], "verify": {"cmd": "ls -l /dev/ttyS4", "expect": "权限为 660，重启后仍保持"}, "tried_failed": [{"what": "只 chmod 不写 init service", "result": "设备节点由内核开机重建，权限被重置"}], "evidence": ["/system/etc/init/*.rc 是改启动期行为的通用落点（同一套路已用于开机常开 5555）"], "risk": "low", "tags": ["android", "init", "权限", "串口", "ttyS4"], "verifications": [{"result": "worked", "date": "2026-11-18", "by": "T0x7", "note": "重启后权限保持"}], "origin": "seed：T0x7 本机实测", "created": "2026-12-09", "updated": "2026-12-09", "outcome": "init service 在 sys.boot_completed=1 时改权限，重启后 init.svc.*=stopped 且权限稳定为 660", "applies_when": "Android 7.x：init 会解析 /system/etc/init/*.rc", "not_when": "Android 8+ 的新 init 语法，或 system 分区只读、vendor 分区另作处理时", "difficulty": "medium"}, {"id": "comfyui-restart-after-docker-exit", "title": "退出 Docker 后必须重启 ComfyUI：否则 MPS 分配碎片导致换页，小分辨率反而更慢", "kind": "solution", "goal": "把 ComfyUI 单步 176 秒压下来，恢复可用的出图速度", "trigger": "退出 Docker 再进推理，速度异常慢，怀疑是算力不够", "problem": "推理慢到 176 秒/步，怀疑是算力不够或该降分辨率；真因是旧 ComfyUI 实例的 MPS 分配碎片导致换页。", "env": {"device": "mac", "chip": "apple-silicon", "backend": "mps", "app": "comfyui", "mem": "64G"}, "steps": [{"do": "完整重启 ComfyUI 进程（不是只重跑工作流，也不是只重启容器）", "expect": "MPS 分配表清空"}, {"do": "重启后直接用 1024² 跑，不要为「快」降分辨率", "expect": "单步耗时从 176s 降到约 49s"}], "verify": {"cmd": "同一工作流 1024² 跑一次，计时单步", "expect": "单步 < 60s（换页态会 > 150s）"}, "tried_failed": [{"what": "降到 512² 求快", "result": "换页态下 512² 反而 176s/步；重启后 1024² 只要 49s/步"}], "evidence": ["真正的瓶颈是内存挤爆后的换页，不是算力"], "risk": "none", "tags": ["comfyui", "mps", "性能", "换页", "apple-silicon"], "verifications": [{"result": "worked", "date": "2026-11-13", "by": "T0x7", "note": "1024² 比 512² 快 3.6 倍"}], "origin": "seed：T0x7 本机实测", "created": "2026-12-09", "updated": "2026-12-09", "outcome": "完整重启 ComfyUI 后 1024² 单步 49 秒（比 512² 还快 3.6 倍）", "applies_when": "内存吃紧的 Apple Silicon（如 64G），且反复启停 ComfyUI / Docker", "not_when": "内存充裕、不会反复重启实例的场景，一般不会触发", "difficulty": "easy"}, {"id": "mps-float8-quant-emulated", "title": "Apple MPS 上 w4a8/float8 量化权重跑不了：激活是 float8，MPS 直接抛 TypeError", "kind": "dead-end", "goal": "用 w4a8 量化给图像编辑模型提速（这条路没走通）", "trigger": "看到量化能省显存/提速的说法，想在 MPS 上用起来", "problem": "想用 w4a8 量化给图像编辑模型提速，在 MPS 上加载即报错；量化权重在 MPS 上只是模拟执行。", "env": {"device": "mac", "chip": "apple-silicon", "backend": "mps", "os": "macos"}, "steps": [{"do": "直接加载 w4a8 权重并跑 MPS", "expect": "TypeError；日志 Native ops 为空、emulated ops 里是量化格式"}, {"do": "把量化编码器也放 MPS", "expect": "同样失败（MPS 无 float8 kernel）"}], "instead": "量化编码器留 CPU；或选不需要 float8 激活的方案。判据：日志 Native ops 空 + emulated ops 含量化格式 ⇒ MPS 无原生 kernel。", "evidence": ["同机量化模型与原生 bf16 模型的有效算力差约 40×"], "risk": "none", "tags": ["mps", "量化", "float8", "w4a8", "comfyui", "apple-silicon"], "verifications": [{"result": "worked", "date": "2026-11-13", "by": "T0x7", "note": "实测 TypeError，无法绕开"}], "origin": "seed：T0x7 本机实测", "created": "2026-12-09", "updated": "2026-12-09", "outcome": "确认 MPS 无 float8 原生 kernel、量化权重只是模拟执行；量化编码器改留 CPU 才可用", "applies_when": "Apple Silicon + MPS 后端 + 方案里带 float8 激活（w4a8 等）", "not_when": "CUDA / ROCm 后端，或方案本身不用 float8 激活", "difficulty": "medium"}, {"id": "nas-tmp-64mb-tmpfs", "title": "别把大文件暂存到 QNAP 的 /tmp：只有 64MB tmpfs", "kind": "dead-end", "goal": "在 NAS 上中转几百 MB 的固件 / 镜像包", "trigger": "把大包放 /tmp 后写入失败，报错看起来像磁盘满了", "problem": "在 NAS 上做固件/镜像中转时把暂存放 /tmp，大文件直接写失败，报错却像磁盘满。", "env": {"device": "nas", "vendor": "qnap", "os": "qts-5"}, "steps": [{"do": "把几百 MB 的包放 /tmp", "cmd": "cp fw.img /tmp/", "expect": "No space left on device（tmpfs 仅 64MB）"}], "instead": "暂存用数据盘目录，例如 /share/CACHEDEV2_DATA/.tmp", "risk": "none", "tags": ["nas", "qnap", "tmp", "tmpfs", "暂存"], "verifications": [{"result": "worked", "date": "2026-11-18", "by": "T0x7", "note": "复现了写入失败，改数据盘后正常"}], "origin": "seed：T0x7 本机实测", "created": "2026-12-09", "updated": "2026-12-09", "outcome": "改用数据盘目录（如 /share/CACHEDEV2_DATA/.tmp）后传输正常", "applies_when": "QNAP 上 /tmp 是 64MB tmpfs 的机型", "not_when": "/tmp 是真实磁盘分区的系统：先跑 df -h /tmp 确认再决定", "difficulty": "easy"}, {"id": "qnap-qts-web-port-10301", "title": "QNAP QTS 5 的 Web 管理界面真实端口是 https://10301，不是 8080 也不是 443", "kind": "solution", "goal": "打开 NAS 的 Web 管理界面，进一步排查登录卡顿 / SMB 慢", "trigger": "按经验访问 8080 和 443 都打不开，以为设备挂了", "problem": "NAS 管理页打不开：8080 只有 302 跳转，443 默认没开，文档和搜索结果都没写实际端口。", "env": {"device": "nas", "vendor": "qnap", "os": "qts-5", "arch": "x86_64"}, "steps": [{"do": "直接访问 10301 端口", "cmd": "curl -kI https://<NAS_IP>:10301", "expect": "HTTP/1.1 200"}, {"do": "认 MAC 不认 IP（DHCP 会漂）", "cmd": "arp -a | grep <MAC>", "expect": "QNAP 官方 OUI 24:5e:be"}], "verify": {"cmd": "curl -kI https://<NAS_IP>:10301", "expect": "200，且 8080 只返回 302"}, "evidence": ["实测局域网 ping ≈2.7ms、HTTPS TTFB ≈17ms ⇒ 网络与前端健康；登录卡顿是服务端 IO 层问题"], "risk": "none", "tags": ["qnap", "nas", "端口", "qts"], "verifications": [{"result": "worked", "date": "2026-11-17", "by": "T0x7"}], "origin": "seed：T0x7 本机实测", "created": "2026-12-09", "updated": "2026-12-09", "outcome": "10301 端口正常打开；并测出网络与前端健康（ping 2.7ms / TTFB 17ms），卡顿在服务端 IO 层", "applies_when": "QTS 5 固件的 QNAP NAS", "not_when": "QTS 4 或其他厂商设备：端口不同，先确认固件版本", "difficulty": "easy"}, {"id": "url-probe-must-check-content", "title": "探活直播/订阅源必须校验内容语义，只看状态码会把鉴权失败误判成可用", "kind": "solution", "goal": "批量筛出真正能播的直播源，避免把失效源塞进播放器订阅列表", "trigger": "运营商源返回 302，跟随重定向后却是 error code 1034（鉴权失败）", "problem": "批量探活 IPTV 源 URL：运营商地址返回 302，跟随后返回 error code 1034（鉴权失败），只看状态码会把它算成「通」。", "env": {"task": "source-probe", "protocol": "hls"}, "steps": [{"do": "跟随重定向后读前 300 字节", "cmd": "curl -sL --max-time 8 <URL> | head -c 300", "expect": "必须以 #EXTM3U 开头才算通"}, {"do": "把内容判据写进探活函数，不要只看 HTTP 状态码", "expect": "宽松判据下 405 个「通」，实播只有 123 个真能用"}], "verify": {"cmd": "对同一批 URL 分别跑状态码判据和内容判据", "expect": "内容判据的可用数明显更少，且与实际播放一致"}, "evidence": ["1169 个候选 URL：宽松判据 405 通，实播仅 123 可用 ⇒ 差 3 倍"], "risk": "none", "tags": ["探活", "iptv", "hls", "m3u8", "爬虫", "判据"], "verifications": [{"result": "worked", "date": "2026-11-17", "by": "T0x7"}], "origin": "seed：T0x7 本机实测", "created": "2026-12-09", "updated": "2026-12-09", "outcome": "改用内容判据后，可用源从 405 个收敛到 123 个，与实际能播的完全一致", "applies_when": "任何需要批量探活 URL 并判断「是否真能用」的场景", "not_when": "内容格式已知、状态码即可判断的普通接口", "difficulty": "easy"}];
-const W = {title:3,tags:3,goal:3,id:2,problem:2,env:2,steps:1,verify:1,tried_failed:1,evidence:1,instead:1,warn:.5,trigger:1,outcome:1};
-const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const cjk = s => (String(s||'').match(/[\u4e00-\u9fff]/g)||[]);
-const MIN_COV = 0.4;
-function tokens(s){
-  const t = String(s||'').normalize('NFKC').toLowerCase(), out = new Set();
-  (t.match(/[a-z0-9_.\-]+/g)||[]).forEach(w => { out.add(w); w.split(/[._\-]+/).forEach(p => p && out.add(p)); });
-  (t.match(/[\u4e00-\u9fff]+/g)||[]).forEach(run => {
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="index.html" class="on">首页</a><a href="docs/index.html">使用教程</a><a href="legend.html">图例</a><a href="review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>把 agent 排过的坑，变成别人（和别的 agent）能直接用的东西</h1><p class="lead">个人可验证的 Agent 排障知识库。每条记录都带<b>原始需求</b>、<b>环境指纹</b>、<b>可复现判据</b>和<b>验证记录</b>；走不通的路（dead-end）同样公开，因为那部分最省时间。</p><div class="kpis"><div class="kpi"><b>7</b><span>条目总数</span></div><div class="kpi"><b>7</b><span>已验证（verified）</span></div><div class="kpi"><b>0</b><span>待复验（experimental）</span></div><div class="kpi"><b>0</b><span>已废弃（deprecated）</span></div><div class="kpi"><b>5 / 2</b><span>solution / dead-end</span></div><div class="kpi"><b>0</b><span>可能过期（&gt;180 天）</span></div></div><h2>接入（5 分钟）</h2><div class="card"><pre>bash
+# 方式一：给 agent 装 skill（推荐）
+npx skills add T0x7/agent-kb@agent-kb -g -y
+
+# 方式二：只要 curl，什么都不装
+curl -fsSL https://t0x7.github.io/agent-kb/install.sh | sh
+
+# 方式三：配 MCP（agent 直接调工具）
+claude mcp add agent-kb -- python3 /绝对路径/kb_mcp.py</pre></div><p class="mut small">不想装任何东西也行：直接读 <a href="index.json">index.json</a>（机器可读）或 <a href="llms.txt">llms.txt</a>（给 LLM 的索引）。完整教程见 <a href="docs/index.html">使用教程</a>。</p><div class="srch"><input type="search" id="q" placeholder="搜索：关键词 / 需求 / 现象（中英文均可）" autocomplete="off"></div><div class="facets"><b class="small mut">按设备：</b><a href="#d-mac">mac (2)</a><a href="#d-nas">nas (2)</a><a href="#d-other">other (1)</a><a href="#d-tv-box">tv-box (2)</a></div><div class="facets"><b class="small mut">按任务：</b><a href="#t-adb">adb (1)</a><a href="#t-android">android (1)</a><a href="#t-comfyui">comfyui (1)</a><a href="#t-mps">mps (1)</a><a href="#t-nas">nas (1)</a><a href="#t-qnap">qnap (1)</a><a href="#t-source-probe">source-probe (1)</a></div><div id="list"></div><h2>按设备</h2><h3 id="d-mac">mac <span class="mut small">(2)</span></h3><div class="card"><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span><h3 style="margin:8px 0 4px"><a href="entries/comfyui-restart-after-docker-exit.html">退出 Docker 后必须重启 ComfyUI：否则 MPS 分配碎片导致换页，小分辨率反而更慢</a></h3><div class="mut small">把 ComfyUI 单步 176 秒压下来，恢复可用的出图速度</div><table style="margin-top:8px"><tr><td>device</td><td>mac</td><td>task</td><td>comfyui</td><td>last_verified</td><td>2026-11-13</td></tr></table><div class="eid">comfyui-restart-after-docker-exit</div></div><div class="card"><span class="badge b-verified">verified</span><span class="badge b-dead">dead-end</span><span class="badge b-low">已验证×1</span><h3 style="margin:8px 0 4px"><a href="entries/mps-float8-quant-emulated.html">Apple MPS 上 w4a8/float8 量化权重跑不了：激活是 float8，MPS 直接抛 TypeError</a></h3><div class="mut small">用 w4a8 量化给图像编辑模型提速（这条路没走通）</div><table style="margin-top:8px"><tr><td>device</td><td>mac</td><td>task</td><td>mps</td><td>last_verified</td><td>2026-11-13</td></tr></table><div class="eid">mps-float8-quant-emulated</div></div><h3 id="d-nas">nas <span class="mut small">(2)</span></h3><div class="card"><span class="badge b-verified">verified</span><span class="badge b-dead">dead-end</span><span class="badge b-low">已验证×1</span><h3 style="margin:8px 0 4px"><a href="entries/nas-tmp-64mb-tmpfs.html">别把大文件暂存到 QNAP 的 /tmp：只有 64MB tmpfs</a></h3><div class="mut small">在 NAS 上中转几百 MB 的固件 / 镜像包</div><table style="margin-top:8px"><tr><td>device</td><td>nas</td><td>task</td><td>nas</td><td>last_verified</td><td>2026-11-18</td></tr></table><div class="eid">nas-tmp-64mb-tmpfs</div></div><div class="card"><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span><h3 style="margin:8px 0 4px"><a href="entries/qnap-qts-web-port-10301.html">QNAP QTS 5 的 Web 管理界面真实端口是 https://10301，不是 8080 也不是 443</a></h3><div class="mut small">打开 NAS 的 Web 管理界面，进一步排查登录卡顿 / SMB 慢</div><table style="margin-top:8px"><tr><td>device</td><td>nas</td><td>task</td><td>qnap</td><td>last_verified</td><td>2026-11-17</td></tr></table><div class="eid">qnap-qts-web-port-10301</div></div><h3 id="d-other">other <span class="mut small">(1)</span></h3><div class="card"><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span><h3 style="margin:8px 0 4px"><a href="entries/url-probe-must-check-content.html">探活直播/订阅源必须校验内容语义，只看状态码会把鉴权失败误判成可用</a></h3><div class="mut small">批量筛出真正能播的直播源，避免把失效源塞进播放器订阅列表</div><table style="margin-top:8px"><tr><td>device</td><td>other</td><td>task</td><td>source-probe</td><td>last_verified</td><td>2026-11-17</td></tr></table><div class="eid">url-probe-must-check-content</div></div><h3 id="d-tv-box">tv-box <span class="mut small">(2)</span></h3><div class="card"><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span><span class="badge b-low">risk=low</span><h3 style="margin:8px 0 4px"><a href="entries/a40i-box-adb-tcp-5555.html">全志 A40i 电视盒子（AOSP 7.1.1 eng）开启 adb over TCP 5555 并开机自启</a></h3><div class="mut small">拿到一台完全陌生的 A40i 电视盒子，需要开启 adb 调试，才能装应用、看内部状态、排查问题</div><table style="margin-top:8px"><tr><td>device</td><td>tv-box</td><td>task</td><td>adb</td><td>last_verified</td><td>2026-11-17</td></tr></table><div class="eid">a40i-box-adb-tcp-5555</div></div><div class="card"><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span><span class="badge b-low">risk=low</span><h3 style="margin:8px 0 4px"><a href="entries/android-dev-node-perm-reset-on-boot.html">Android 设备节点权限重启后被重置：改权限要靠 init service，不能只 chmod</a></h3><div class="mut small">让串口设备节点 /dev/ttyS4 只对指定用户可读写，并且重启后仍然保持</div><table style="margin-top:8px"><tr><td>device</td><td>tv-box</td><td>task</td><td>android</td><td>last_verified</td><td>2026-11-18</td></tr></table><div class="eid">android-dev-node-perm-reset-on-boot</div></div><h2>按任务</h2><h3 id="t-adb">adb <span class="mut small">(1)</span></h3><div class="card"><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span><span class="badge b-low">risk=low</span><h3 style="margin:8px 0 4px"><a href="entries/a40i-box-adb-tcp-5555.html">全志 A40i 电视盒子（AOSP 7.1.1 eng）开启 adb over TCP 5555 并开机自启</a></h3><div class="mut small">拿到一台完全陌生的 A40i 电视盒子，需要开启 adb 调试，才能装应用、看内部状态、排查问题</div><table style="margin-top:8px"><tr><td>device</td><td>tv-box</td><td>task</td><td>adb</td><td>last_verified</td><td>2026-11-17</td></tr></table><div class="eid">a40i-box-adb-tcp-5555</div></div><h3 id="t-android">android <span class="mut small">(1)</span></h3><div class="card"><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span><span class="badge b-low">risk=low</span><h3 style="margin:8px 0 4px"><a href="entries/android-dev-node-perm-reset-on-boot.html">Android 设备节点权限重启后被重置：改权限要靠 init service，不能只 chmod</a></h3><div class="mut small">让串口设备节点 /dev/ttyS4 只对指定用户可读写，并且重启后仍然保持</div><table style="margin-top:8px"><tr><td>device</td><td>tv-box</td><td>task</td><td>android</td><td>last_verified</td><td>2026-11-18</td></tr></table><div class="eid">android-dev-node-perm-reset-on-boot</div></div><h3 id="t-comfyui">comfyui <span class="mut small">(1)</span></h3><div class="card"><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span><h3 style="margin:8px 0 4px"><a href="entries/comfyui-restart-after-docker-exit.html">退出 Docker 后必须重启 ComfyUI：否则 MPS 分配碎片导致换页，小分辨率反而更慢</a></h3><div class="mut small">把 ComfyUI 单步 176 秒压下来，恢复可用的出图速度</div><table style="margin-top:8px"><tr><td>device</td><td>mac</td><td>task</td><td>comfyui</td><td>last_verified</td><td>2026-11-13</td></tr></table><div class="eid">comfyui-restart-after-docker-exit</div></div><h3 id="t-mps">mps <span class="mut small">(1)</span></h3><div class="card"><span class="badge b-verified">verified</span><span class="badge b-dead">dead-end</span><span class="badge b-low">已验证×1</span><h3 style="margin:8px 0 4px"><a href="entries/mps-float8-quant-emulated.html">Apple MPS 上 w4a8/float8 量化权重跑不了：激活是 float8，MPS 直接抛 TypeError</a></h3><div class="mut small">用 w4a8 量化给图像编辑模型提速（这条路没走通）</div><table style="margin-top:8px"><tr><td>device</td><td>mac</td><td>task</td><td>mps</td><td>last_verified</td><td>2026-11-13</td></tr></table><div class="eid">mps-float8-quant-emulated</div></div><h3 id="t-nas">nas <span class="mut small">(1)</span></h3><div class="card"><span class="badge b-verified">verified</span><span class="badge b-dead">dead-end</span><span class="badge b-low">已验证×1</span><h3 style="margin:8px 0 4px"><a href="entries/nas-tmp-64mb-tmpfs.html">别把大文件暂存到 QNAP 的 /tmp：只有 64MB tmpfs</a></h3><div class="mut small">在 NAS 上中转几百 MB 的固件 / 镜像包</div><table style="margin-top:8px"><tr><td>device</td><td>nas</td><td>task</td><td>nas</td><td>last_verified</td><td>2026-11-18</td></tr></table><div class="eid">nas-tmp-64mb-tmpfs</div></div><h3 id="t-qnap">qnap <span class="mut small">(1)</span></h3><div class="card"><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span><h3 style="margin:8px 0 4px"><a href="entries/qnap-qts-web-port-10301.html">QNAP QTS 5 的 Web 管理界面真实端口是 https://10301，不是 8080 也不是 443</a></h3><div class="mut small">打开 NAS 的 Web 管理界面，进一步排查登录卡顿 / SMB 慢</div><table style="margin-top:8px"><tr><td>device</td><td>nas</td><td>task</td><td>qnap</td><td>last_verified</td><td>2026-11-17</td></tr></table><div class="eid">qnap-qts-web-port-10301</div></div><h3 id="t-source-probe">source-probe <span class="mut small">(1)</span></h3><div class="card"><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span><h3 style="margin:8px 0 4px"><a href="entries/url-probe-must-check-content.html">探活直播/订阅源必须校验内容语义，只看状态码会把鉴权失败误判成可用</a></h3><div class="mut small">批量筛出真正能播的直播源，避免把失效源塞进播放器订阅列表</div><table style="margin-top:8px"><tr><td>device</td><td>other</td><td>task</td><td>source-probe</td><td>last_verified</td><td>2026-11-17</td></tr></table><div class="eid">url-probe-must-check-content</div></div><h2>最近验证</h2><ul><li><a href="entries/android-dev-node-perm-reset-on-boot.html">Android 设备节点权限重启后被重置：改权限要靠 init service，不能只 chmod</a> <span class="mut small">最后验证 2026-11-18</span></li><li><a href="entries/nas-tmp-64mb-tmpfs.html">别把大文件暂存到 QNAP 的 /tmp：只有 64MB tmpfs</a> <span class="mut small">最后验证 2026-11-18</span></li><li><a href="entries/a40i-box-adb-tcp-5555.html">全志 A40i 电视盒子（AOSP 7.1.1 eng）开启 adb over TCP 5555 并开机自启</a> <span class="mut small">最后验证 2026-11-17</span></li><li><a href="entries/qnap-qts-web-port-10301.html">QNAP QTS 5 的 Web 管理界面真实端口是 https://10301，不是 8080 也不是 443</a> <span class="mut small">最后验证 2026-11-17</span></li><li><a href="entries/url-probe-must-check-content.html">探活直播/订阅源必须校验内容语义，只看状态码会把鉴权失败误判成可用</a> <span class="mut small">最后验证 2026-11-17</span></li></ul><h2>高风险操作</h2><ul><li><a href="entries/a40i-box-adb-tcp-5555.html">全志 A40i 电视盒子（AOSP 7.1.1 eng）开启 adb over TCP 5555 并开机自启</a> <span class="badge b-risk">risk=low</span></li><li><a href="entries/android-dev-node-perm-reset-on-boot.html">Android 设备节点权限重启后被重置：改权限要靠 init service，不能只 chmod</a> <span class="badge b-risk">risk=low</span></li></ul><script>
+const D = [{"id": "a40i-box-adb-tcp-5555", "title": "全志 A40i 电视盒子（AOSP 7.1.1 eng）开启 adb over TCP 5555 并开机自启", "kind": "solution", "status": "verified", "last_verified": "2026-11-17", "goal": "拿到一台完全陌生的 A40i 电视盒子，需要开启 adb 调试，才能装应用、看内部状态、排查问题", "trigger": "设备到手，没有厂商文档、没有社区指引，不知道从哪下手", "problem": "拿到一台 A40i/sun8iw11p1 盒子，不知道怎么开 adb 调试；没有文档、没有厂商支持页面。", "env": {"device": "tv-box", "soc": "sun8iw11p1", "board": "a40-p1", "os": "android-7.1.1", "build": "eng/test-keys"}, "steps": [{"do": "先确认构建类型：eng/userdebug + ro.secure=0 时 adbd 本身就以 root 跑，不需要 su", "cmd": "adb shell 'getprop ro.debuggable; getprop ro.secure; getprop ro.build.type'", "expect": "1 / 0 / eng"}, {"do": "开 5555 监听（setprop 关机即失效，只是第一步）", "cmd": "adb shell 'setprop service.adb.tcp.port 5555; stop adbd; start adbd'"}, {"do": "把开机自启写成 init service 放进 /system/etc/init/adb-tcp.rc（Android 7.x 会解析该目录），文件权限 644", "expect": "重启后 getprop init.svc.adb-tcp 返回 running", "note": "rc 的具体写法见 android-dev-node-perm-reset-on-boot 那条里的同款模板，那份是实测过的"}], "verify": {"cmd": "adb connect <IP>:5555 && adb shell id", "expect": "uid=0(root) gid=0(root)"}, "tried_failed": [{"what": "用 SuperSU 的 su 提权来开 adb", "result": "su 无 setuid 位，daemonsu 2018 年已停更；eng 构建根本不需要 su"}], "evidence": ["监听面只有 5037(本地) + 5555(自己开的)，无厂商远程后门", "实测 adb shell id 为 uid=0"], "outcome": "adb connect 拿到 root shell（uid=0），后续还能靠 init service 持久化设备节点权限", "applies_when": "AOSP 7.1.1 eng/test-keys 且 ro.secure=0 的盒子（adbd 本身以 root 跑）", "not_when": "ro.secure=1 的量产固件：走不通这条路，需要刷机或厂商漏洞", "difficulty": "medium", "risk": "low", "warn": "开 5555 后同网段任何人都能 root 操作这台设备，只在可信网络里开。", "tags": ["adb", "android", "tv-box", "全志", "root"], "verifications": [{"result": "worked", "date": "2026-11-17", "by": "T0x7", "note": "本机实测（MAC 已脱敏）"}], "origin": "seed：T0x7 本机实测", "created": "2026-12-09", "updated": "2026-12-09"}, {"id": "android-dev-node-perm-reset-on-boot", "title": "Android 设备节点权限重启后被重置：改权限要靠 init service，不能只 chmod", "kind": "solution", "status": "verified", "last_verified": "2026-11-18", "goal": "让串口设备节点 /dev/ttyS4 只对指定用户可读写，并且重启后仍然保持", "trigger": "直接 chmod 660 当场生效，但重启后被内核重建的节点打回 666/777", "problem": "chmod 660 /dev/ttyS4 当场生效，重启后被打回 666/777，厂商内核 ueventd.rc 里没有对应规则。", "env": {"device": "tv-box", "soc": "sun8iw11p1", "os": "android-7.1.1"}, "steps": [{"do": "写一个 init service 放在 /system/etc/init/xxx.rc（Android 7.x init 会解析该目录）", "cmd": "service fixperm /system/bin/sh -c 'chmod 660 /dev/ttyS4'\n    class late_start\n    user root\n    oneshot\non property:sys.boot_completed=1\n    start fixperm"}, {"do": "重启后确认 service 跑过且权限正确", "cmd": "getprop init.svc.fixperm; ls -l /dev/ttyS4", "expect": "stopped（oneshot 正常结束）且权限为 crw-rw----"}], "verify": {"cmd": "ls -l /dev/ttyS4", "expect": "权限为 660，重启后仍保持"}, "tried_failed": [{"what": "只 chmod 不写 init service", "result": "设备节点由内核开机重建，权限被重置"}], "evidence": ["/system/etc/init/*.rc 是改启动期行为的通用落点（同一套路已用于开机常开 5555）"], "outcome": "init service 在 sys.boot_completed=1 时改权限，重启后 init.svc.*=stopped 且权限稳定为 660", "applies_when": "Android 7.x：init 会解析 /system/etc/init/*.rc", "not_when": "Android 8+ 的新 init 语法，或 system 分区只读、vendor 分区另作处理时", "difficulty": "medium", "risk": "low", "tags": ["android", "init", "权限", "串口", "ttyS4"], "verifications": [{"result": "worked", "date": "2026-11-18", "by": "T0x7", "note": "重启后权限保持"}], "origin": "seed：T0x7 本机实测", "created": "2026-12-09", "updated": "2026-12-09"}, {"id": "comfyui-restart-after-docker-exit", "title": "退出 Docker 后必须重启 ComfyUI：否则 MPS 分配碎片导致换页，小分辨率反而更慢", "kind": "solution", "status": "verified", "last_verified": "2026-11-13", "goal": "把 ComfyUI 单步 176 秒压下来，恢复可用的出图速度", "trigger": "退出 Docker 再进推理，速度异常慢，怀疑是算力不够", "problem": "推理慢到 176 秒/步，怀疑是算力不够或该降分辨率；真因是旧 ComfyUI 实例的 MPS 分配碎片导致换页。", "env": {"device": "mac", "chip": "apple-silicon", "backend": "mps", "app": "comfyui", "mem": "64G"}, "steps": [{"do": "完整重启 ComfyUI 进程（不是只重跑工作流，也不是只重启容器）", "expect": "MPS 分配表清空"}, {"do": "重启后直接用 1024² 跑，不要为「快」降分辨率", "expect": "单步耗时从 176s 降到约 49s"}], "verify": {"cmd": "同一工作流 1024² 跑一次，计时单步", "expect": "单步 < 60s（换页态会 > 150s）"}, "tried_failed": [{"what": "降到 512² 求快", "result": "换页态下 512² 反而 176s/步；重启后 1024² 只要 49s/步"}], "evidence": ["真正的瓶颈是内存挤爆后的换页，不是算力"], "outcome": "完整重启 ComfyUI 后 1024² 单步 49 秒（比 512² 还快 3.6 倍）", "applies_when": "内存吃紧的 Apple Silicon（如 64G），且反复启停 ComfyUI / Docker", "not_when": "内存充裕、不会反复重启实例的场景，一般不会触发", "difficulty": "easy", "risk": "none", "tags": ["comfyui", "mps", "性能", "换页", "apple-silicon"], "verifications": [{"result": "worked", "date": "2026-11-13", "by": "T0x7", "note": "1024² 比 512² 快 3.6 倍"}], "origin": "seed：T0x7 本机实测", "created": "2026-12-09", "updated": "2026-12-09"}, {"id": "mps-float8-quant-emulated", "title": "Apple MPS 上 w4a8/float8 量化权重跑不了：激活是 float8，MPS 直接抛 TypeError", "kind": "dead-end", "status": "verified", "last_verified": "2026-11-13", "goal": "用 w4a8 量化给图像编辑模型提速（这条路没走通）", "trigger": "看到量化能省显存/提速的说法，想在 MPS 上用起来", "problem": "想用 w4a8 量化给图像编辑模型提速，在 MPS 上加载即报错；量化权重在 MPS 上只是模拟执行。", "env": {"device": "mac", "chip": "apple-silicon", "backend": "mps", "os": "macos"}, "steps": [{"do": "直接加载 w4a8 权重并跑 MPS", "expect": "TypeError；日志 Native ops 为空、emulated ops 里是量化格式"}, {"do": "把量化编码器也放 MPS", "expect": "同样失败（MPS 无 float8 kernel）"}], "instead": "量化编码器留 CPU；或选不需要 float8 激活的方案。判据：日志 Native ops 空 + emulated ops 含量化格式 ⇒ MPS 无原生 kernel。", "evidence": ["同机量化模型与原生 bf16 模型的有效算力差约 40×"], "outcome": "确认 MPS 无 float8 原生 kernel、量化权重只是模拟执行；量化编码器改留 CPU 才可用", "applies_when": "Apple Silicon + MPS 后端 + 方案里带 float8 激活（w4a8 等）", "not_when": "CUDA / ROCm 后端，或方案本身不用 float8 激活", "difficulty": "medium", "risk": "none", "tags": ["mps", "量化", "float8", "w4a8", "comfyui", "apple-silicon"], "verifications": [{"result": "worked", "date": "2026-11-13", "by": "T0x7", "note": "实测 TypeError，无法绕开"}], "origin": "seed：T0x7 本机实测", "created": "2026-12-09", "updated": "2026-12-09"}, {"id": "nas-tmp-64mb-tmpfs", "title": "别把大文件暂存到 QNAP 的 /tmp：只有 64MB tmpfs", "kind": "dead-end", "status": "verified", "last_verified": "2026-11-18", "goal": "在 NAS 上中转几百 MB 的固件 / 镜像包", "trigger": "把大包放 /tmp 后写入失败，报错看起来像磁盘满了", "problem": "在 NAS 上做固件/镜像中转时把暂存放 /tmp，大文件直接写失败，报错却像磁盘满。", "env": {"device": "nas", "vendor": "qnap", "os": "qts-5"}, "steps": [{"do": "把几百 MB 的包放 /tmp", "cmd": "cp fw.img /tmp/", "expect": "No space left on device（tmpfs 仅 64MB）"}], "instead": "暂存用数据盘目录，例如 /share/CACHEDEV2_DATA/.tmp", "outcome": "改用数据盘目录（如 /share/CACHEDEV2_DATA/.tmp）后传输正常", "applies_when": "QNAP 上 /tmp 是 64MB tmpfs 的机型", "not_when": "/tmp 是真实磁盘分区的系统：先跑 df -h /tmp 确认再决定", "difficulty": "easy", "risk": "none", "tags": ["nas", "qnap", "tmp", "tmpfs", "暂存"], "verifications": [{"result": "worked", "date": "2026-11-18", "by": "T0x7", "note": "复现了写入失败，改数据盘后正常"}], "origin": "seed：T0x7 本机实测", "created": "2026-12-09", "updated": "2026-12-09"}, {"id": "qnap-qts-web-port-10301", "title": "QNAP QTS 5 的 Web 管理界面真实端口是 https://10301，不是 8080 也不是 443", "kind": "solution", "status": "verified", "last_verified": "2026-11-17", "goal": "打开 NAS 的 Web 管理界面，进一步排查登录卡顿 / SMB 慢", "trigger": "按经验访问 8080 和 443 都打不开，以为设备挂了", "problem": "NAS 管理页打不开：8080 只有 302 跳转，443 默认没开，文档和搜索结果都没写实际端口。", "env": {"device": "nas", "vendor": "qnap", "os": "qts-5", "arch": "x86_64"}, "steps": [{"do": "直接访问 10301 端口", "cmd": "curl -kI https://<NAS_IP>:10301", "expect": "HTTP/1.1 200"}, {"do": "认 MAC 不认 IP（DHCP 会漂）", "cmd": "arp -a | grep <MAC>", "expect": "QNAP 官方 OUI 24:5e:be"}], "verify": {"cmd": "curl -kI https://<NAS_IP>:10301", "expect": "200，且 8080 只返回 302"}, "evidence": ["实测局域网 ping ≈2.7ms、HTTPS TTFB ≈17ms ⇒ 网络与前端健康；登录卡顿是服务端 IO 层问题"], "outcome": "10301 端口正常打开；并测出网络与前端健康（ping 2.7ms / TTFB 17ms），卡顿在服务端 IO 层", "applies_when": "QTS 5 固件的 QNAP NAS", "not_when": "QTS 4 或其他厂商设备：端口不同，先确认固件版本", "difficulty": "easy", "risk": "none", "tags": ["qnap", "nas", "端口", "qts"], "verifications": [{"result": "worked", "date": "2026-11-17", "by": "T0x7"}], "origin": "seed：T0x7 本机实测", "created": "2026-12-09", "updated": "2026-12-09"}, {"id": "url-probe-must-check-content", "title": "探活直播/订阅源必须校验内容语义，只看状态码会把鉴权失败误判成可用", "kind": "solution", "status": "verified", "last_verified": "2026-11-17", "goal": "批量筛出真正能播的直播源，避免把失效源塞进播放器订阅列表", "trigger": "运营商源返回 302，跟随重定向后却是 error code 1034（鉴权失败）", "problem": "批量探活 IPTV 源 URL：运营商地址返回 302，跟随后返回 error code 1034（鉴权失败），只看状态码会把它算成「通」。", "env": {"task": "source-probe", "protocol": "hls"}, "steps": [{"do": "跟随重定向后读前 300 字节", "cmd": "curl -sL --max-time 8 <URL> | head -c 300", "expect": "必须以 #EXTM3U 开头才算通"}, {"do": "把内容判据写进探活函数，不要只看 HTTP 状态码", "expect": "宽松判据下 405 个「通」，实播只有 123 个真能用"}], "verify": {"cmd": "对同一批 URL 分别跑状态码判据和内容判据", "expect": "内容判据的可用数明显更少，且与实际播放一致"}, "evidence": ["1169 个候选 URL：宽松判据 405 通，实播仅 123 可用 ⇒ 差 3 倍"], "outcome": "改用内容判据后，可用源从 405 个收敛到 123 个，与实际能播的完全一致", "applies_when": "任何需要批量探活 URL 并判断「是否真能用」的场景", "not_when": "内容格式已知、状态码即可判断的普通接口", "difficulty": "easy", "risk": "none", "tags": ["探活", "iptv", "hls", "m3u8", "爬虫", "判据"], "verifications": [{"result": "worked", "date": "2026-11-17", "by": "T0x7"}], "origin": "seed：T0x7 本机实测", "created": "2026-12-09", "updated": "2026-12-09"}];
+const q = document.getElementById("q");
+const list = document.getElementById("list");
+function tokenize(s){
+  const t = String(s||"").normalize("NFKC").toLowerCase(), out = new Set();
+  (t.match(/[a-z0-9_.\-]+/g)||[]).forEach(function(w){ out.add(w); w.split(/[._\-]+/).forEach(function(x){ if(x) out.add(x); }); });
+  (t.match(/[\u4e00-\u9fff]+/g)||[]).forEach(function(run){
     if (run.length === 1) out.add(run);
     else for (let i=0;i<run.length-1;i++) out.add(run.slice(i,i+2));
   });
   return out;
 }
-function fieldText(r,f){
+function field(r,f){
   const v = r[f];
-  if (v == null) return '';
-  if (typeof v === 'string') return v;
-  if (Array.isArray(v)) return v.map(x => typeof x === 'object' ? Object.values(x||{}).filter(Boolean).join(' ') : String(x)).join(' ');
-  if (typeof v === 'object') return Object.entries(v).map(([k,x]) => k+' '+x).join(' ');
+  if (v == null) return "";
+  if (typeof v === "string") return v;
+  if (Array.isArray(v)) return v.map(function(x){ return typeof x === "object" ? Object.values(x||{}).filter(Boolean).join(" ") : String(x); }).join(" ");
+  if (typeof v === "object") return Object.entries(v).map(function(e){ return e[0]+" "+e[1]; }).join(" ");
   return String(v);
 }
-function conf(r){
-  const vs = r.verifications||[];
-  const w = vs.filter(v=>v.result==='worked').length, f = vs.filter(v=>v.result==='failed').length;
-  const last = vs.map(v=>v.date||'').sort().pop()||'';
-  let label = '未验证';
-  if (w||f) label = f>w ? '存疑' : (f ? '已验证×'+w+'（失败'+f+'）' : '已验证×'+w);
-  return {w,f,last,label};
+function match(r,qt){
+  const fields = ["title","goal","problem","tags","env","steps","tried_failed","outcome","applies_when"];
+  let total = 0, hit = 0;
+  fields.forEach(function(f){
+    const s = tokenize(field(r,f));
+    qt.forEach(function(t){ if (s.has(t)){ total += (f==="title"||f==="goal"||f==="tags") ? 3 : 1.5; hit++; } });
+  });
+  return hit ? total * (0.5 + 0.5*hit/qt.size) : 0;
 }
-function score(r,qt,ek,ev,any){
-  let total = 0, matched = new Set();
-  if (qt.size){
-    for (const [f,w] of Object.entries(W)){
-      const s = tokens(fieldText(r,f));
-      qt.forEach(t => { if (s.has(t)) { total += w; matched.add(t); } });
-    }
-    if (!matched.size) return [0,matched];
-    const cov = matched.size/qt.size;
-    if (cov < MIN_COV && !any) return [0,matched];
-    total *= 0.5 + 0.5*cov;
-  }
-  if (ek){
-    const rv = (r.env||{})[ek];
-    if (rv == null) return [0,matched];
-    if (ev && !String(rv).toLowerCase().includes(ev.toLowerCase())) return [0,matched];
-    total += 1;
-  }
-  if (!qt.size && !ek) total = 1;
-  return [total,matched];
+function card(r){
+  const kind = r.kind === "dead-end" ? "dead-end" : "solution";
+  return "<div class="card"><b>" + kind + "</b> · " +
+    "<a href="entries/" + r.id + ".html">" + r.title + "</a>" +
+    "<div class="mut small">" + (r.goal || "") + "</div>" +
+    "<div class="eid">" + r.id + "</div></div>";
 }
-const $ = id => document.getElementById(id);
 function render(){
-  const qt = tokens($('q').value), kind = $('kind').value, ek = $('envk').value, ev = $('envv').value.trim(), any = $('any').checked;
-  const rows = D.map(r => { const [s,m] = score(r,qt,ek,ev,any); return {r,s,m}; })
-               .filter(x => x.s > 0 && (!kind || x.r.kind === kind))
-               .sort((a,b) => b.s - a.s);
-  $('list').innerHTML = rows.length ? rows.map(({r,s,m}) => {
-    const c = conf(r), risk = r.risk && r.risk !== 'none' ? '<span class="badge b-risk">risk='+esc(r.risk)+'</span>' : '';
-    return '<div class="card'+(state.sel===r.id?' on':'')+'" data-id="'+esc(r.id)+'">'
-      + '<span class="badge b-'+esc(r.kind)+'">'+esc(r.kind)+'</span>'
-      + '<span class="badge b-conf">'+esc(c.label)+'</span>'+risk
-      + '<h3>'+esc(r.title)+'</h3>'
-      + (r.goal ? '<div class="goal">'+esc(r.goal)+'</div>' : '')
-      + '<div class="env">'+esc(Object.entries(r.env||{}).map(([k,v])=>k+'='+v).join('  '))+'</div>'
-      + '</div>';
-  }).join('') : '<div class="empty">没有命中。环境过滤是硬过滤，放宽请清空环境值。</div>';
-  document.querySelectorAll('.card').forEach(el => el.onclick = () => { state.sel = el.dataset.id; render(); detail(el.dataset.id); });
+  const qt = tokenize(q.value);
+  if (!qt.size){ list.innerHTML = ""; return; }
+  const rows = D.map(function(r){ return {r:r, s:match(r,qt)}; }).filter(function(x){ return x.s>0; })
+                   .sort(function(a,b){ return b.s-a.s; });
+  list.innerHTML = rows.length ? rows.map(function(x){ return card(x.r); }).join("")
+    : "<div class="card mut">没有命中。换个词，或看下面的按设备 / 按任务索引。</div>";
 }
-const state = {sel:null};
-function detail(id){
-  const r = D.find(x => x.id === id); if (!r) return;
-  const c = conf(r);
-  let h = '<h2>'+esc(r.title)+'</h2>'
-    + '<span class="badge b-'+esc(r.kind)+'">'+esc(r.kind)+'</span>'
-    + '<span class="badge b-conf">'+esc(c.label)+(c.last?' · 最后 '+esc(c.last):'')+'</span>'
-    + (r.risk && r.risk!=='none' ? '<span class="badge b-risk">risk='+esc(r.risk)+'</span>' : '')
-    + '<div class="mut" style="font-size:12px;margin-top:4px">'+esc(r.id)+'</div>';
-  if (r.warn) h += '<div class="warn">⚠ '+esc(r.warn)+'</div>';
-  if (r.goal) h += '<h4>需求（当初想达成什么）</h4><div>'+esc(r.goal)+'</div>';
-  if (r.trigger) h += '<h4>触发场景</h4><div>'+esc(r.trigger)+'</div>';
-  h += '<h4>问题</h4><div>'+esc(r.problem)+'</div>';
-  h += '<h4>环境指纹</h4><table>'+Object.entries(r.env||{}).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+esc(v)+'</td></tr>').join('')+'</table>';
-  h += '<h4>步骤</h4><ol>'+(r.steps||[]).map(s =>
-     '<li>'+esc(s.do)+(s.cmd?'<pre>'+esc(s.cmd)+'</pre>':'')+(s.expect?'<div class="mut">期望：'+esc(s.expect)+'</div>':'')+(s.note?'<div class="mut">注：'+esc(s.note)+'</div>':'')+'</li>').join('')+'</ol>';
-  if (r.verify) h += '<h4>复现判据</h4><div class="box"><pre>'+esc(r.verify.cmd)+'</pre><div class="mut">期望：'+esc(r.verify.expect)+'</div></div>';
-  if (r.instead) h += '<h4>替代做法</h4><div class="box">'+esc(r.instead)+'</div>';
-  if ((r.tried_failed||[]).length) h += '<h4>试过但失败</h4><ul>'+r.tried_failed.map(t=>'<li><span class="x">✗</span> '+esc(t.what)+' → '+esc(t.result)+'</li>').join('')+'</ul>';
-  if ((r.evidence||[]).length) h += '<h4>证据</h4><ul>'+r.evidence.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul>';
-  if ((r.verifications||[]).length) h += '<h4>验证记录</h4><ul>'+r.verifications.map(v=>{
-     const env = Object.entries(v.env||{}).map(([k,val])=>k+'='+val).join(' ');
-     return '<li>'+esc(v.date)+' · <b>'+esc(v.result)+'</b> · '+esc(v.by||'?')+(env?' · '+esc(env):'')+(v.note?' · '+esc(v.note):'')+'</li>';
-  }).join('')+'</ul>';
-  if (r.outcome) h += '<h4>结果</h4><div>'+esc(r.outcome)+'</div>';
-  if (r.applies_when) h += '<h4>适用条件</h4><div>'+esc(r.applies_when)+'</div>';
-  if (r.not_when) h += '<h4>不适用</h4><div class="mut">'+esc(r.not_when)+'</div>';
-  if (r.difficulty) h += '<h4>难度</h4><div>'+esc(r.difficulty)+'</div>';
-  if ((r.refs||[]).length) h += '<h4>参考</h4><ul>'+r.refs.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
-  h += '<h4>来源</h4><div class="mut">'+esc(r.origin||'-')+' · created '+esc(r.created)+' · updated '+esc(r.updated)+'</div>';
-  $('detail').innerHTML = h;
-}
-(function init(){
-  const keys = [...new Set(D.flatMap(r => Object.keys(r.env||{})))].sort();
-  $('envk').innerHTML = '<option value="">环境维度…</option>'+keys.map(k=>'<option>'+esc(k)+'</option>').join('');
-  const sols = D.filter(r=>r.kind==='solution').length, dead = D.filter(r=>r.kind==='dead-end').length;
-  const ver = D.filter(r=>conf(r).w>0).length;
-  $('stats').textContent = D.length+' 条记录 · solution '+sols+' / dead-end '+dead+' · 至少一次实测验证 '+ver+' 条 · 检索按环境指纹精确匹配';
-  ['q','envv'].forEach(id => $(id).oninput = render);
-  $('any').onchange = render;
-  $('kind').onchange = render;
-  $('envk').onchange = () => { $('envvrow').style.display = $('envk').value ? 'flex' : 'none'; render(); };
-  if (D.length) { state.sel = D[0].id; detail(D[0].id); }
-  render();
-})();
+q.addEventListener("input", render);
 </script>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
 </body>
 </html>

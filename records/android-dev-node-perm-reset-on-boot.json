@@ -2,6 +2,8 @@
   "id": "android-dev-node-perm-reset-on-boot",
   "title": "Android 设备节点权限重启后被重置：改权限要靠 init service，不能只 chmod",
   "kind": "solution",
+  "status": "verified",
+  "last_verified": "2026-11-18",
   "goal": "让串口设备节点 /dev/ttyS4 只对指定用户可读写，并且重启后仍然保持",
   "trigger": "直接 chmod 660 当场生效，但重启后被内核重建的节点打回 666/777",
   "problem": "chmod 660 /dev/ttyS4 当场生效，重启后被打回 666/777，厂商内核 ueventd.rc 里没有对应规则。",
@@ -34,6 +36,10 @@
   "evidence": [
     "/system/etc/init/*.rc 是改启动期行为的通用落点（同一套路已用于开机常开 5555）"
   ],
+  "outcome": "init service 在 sys.boot_completed=1 时改权限，重启后 init.svc.*=stopped 且权限稳定为 660",
+  "applies_when": "Android 7.x：init 会解析 /system/etc/init/*.rc",
+  "not_when": "Android 8+ 的新 init 语法，或 system 分区只读、vendor 分区另作处理时",
+  "difficulty": "medium",
   "risk": "low",
   "tags": [
     "android",
@@ -52,9 +58,5 @@
   ],
   "origin": "seed：T0x7 本机实测",
   "created": "2026-12-09",
-  "updated": "2026-12-09",
-  "outcome": "init service 在 sys.boot_completed=1 时改权限，重启后 init.svc.*=stopped 且权限稳定为 660",
-  "applies_when": "Android 7.x：init 会解析 /system/etc/init/*.rc",
-  "not_when": "Android 8+ 的新 init 语法，或 system 分区只读、vendor 分区另作处理时",
-  "difficulty": "medium"
+  "updated": "2026-12-09"
 }

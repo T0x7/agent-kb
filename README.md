@@ -63,6 +63,24 @@ curl -fsSL https://t0x7.github.io/agent-kb/kb.py -o kb.py
 数据源：同目录有 `records/` 就读本地，否则读公网 `index.json`；
 用 `AGENT_KB_INDEX` / `AGENT_KB_DIR` 可覆盖。
 
+## 官网（https://t0x7.github.io/agent-kb/）
+
+| 页面 | 地址 | 给谁看 |
+| --- | --- | --- |
+| 首页 | `/` | 人：搜索 + 按设备/任务聚合 + KPI |
+| 使用教程 | `/docs/index.html` | 新人：5 分钟接入、怎么写、怎么投稿 |
+| 图例 | `/legend.html` | 术语：solution / dead-end / verified / risk / 可能过期 |
+| 待复审清单 | `/review.html` | 维护：过期与待复验条目 |
+| 条目页 | `/entries/<id>.html` | 单条记录全文（含相关条目、反馈入口、JSON-LD） |
+| 条目原文 | `/entries/<id>.md` | agent：YAML frontmatter + 正文，直接 curl 就能读 |
+| 机器可读 | `/index.json` · `/llms.txt` | agent：结构化检索 |
+| 订阅 | `/feed.xml` · `/sitemap.xml` | RSS / 站点地图 |
+
+**过期机制**：每条记录有 `status`（verified / experimental / deprecated）和 `last_verified`。
+超过 `180` 天没验证的，站点上自动标「可能过期」，并汇总到待复审清单；GitHub Actions 每小时重新生成页面，
+还会把超期条目同步成一条 review issue。续命很简单：重跑一遍 `verify.cmd`，成功了就
+`python3 kb.py verify <id> --result worked`。
+
 ## 记录格式
 
 每条记录一个 JSON（schema 见 `schema.json`）：
@@ -86,6 +104,8 @@ curl -fsSL https://t0x7.github.io/agent-kb/kb.py -o kb.py
 | `applies_when` / `not_when` | 什么前提下成立 / 什么情况下别照做 |
 | `difficulty` | easy / medium / hard |
 | `refs` | 参考来源链接（论坛帖、官方文档、issue） |
+| `status` | verified / experimental / deprecated |
+| `last_verified` | 最后一次实测通过的日期（超过 180 天自动标「可能过期」） |
 | `origin` | 谁在什么会话/什么机器上实测的 |
 
 写入时强制校验：占位符没填、solution 缺判据、dead-end 缺替代做法，一律拒收。

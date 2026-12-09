@@ -30,6 +30,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 RECORDS = ROOT / "records"
 KINDS = ("solution", "dead-end")
+STATUSES = ("verified", "experimental", "deprecated")
+STALE_DAYS = 180
 RISKS = ("none", "low", "brick", "data-loss")
 RESULTS = ("worked", "failed")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -151,6 +153,38 @@ def score(rec, qtokens, envs, loose, any_mode=False):
     return total, matched
 
 
+def last_verified(rec):
+    """最后一次实测通过的日期：优先显式字段，否则取验证记录里最新的 worked 日期。"""
+    if rec.get("last_verified"):
+        return str(rec["last_verified"])
+    dates = [str(v.get("date")) for v in (rec.get("verifications") or []) if v.get("date")]
+    return max(dates) if dates else ""
+
+
+def is_stale(rec, days=STALE_DAYS):
+    """距最后一次验证超过 days 天 => 可能过期，待复审。"""
+    lv = last_verified(rec)
+    if not lv:
+        return True
+    try:
+        d = date.fromisoformat(lv)
+    except ValueError:
+        return True
+    return (date.today() - d).days > days
+
+
+def rec_status(rec):
+    """状态：显式字段优先；否则按验证记录推断。"""
+    if rec.get("status"):
+        return rec["status"]
+    vs = rec.get("verifications") or []
+    if any(v.get("result") == "worked" for v in vs):
+        return "verified"
+    if vs:
+        return "experimental"
+    return "experimental"
+
+
 def conf(rec):
     vs = rec.get("verifications") or []
     w = sum(1 for v in vs if v.get("result") == "worked")
@@ -194,6 +228,12 @@ def validate(rec, path=None):
             errs.append(f"缺字段 {f}")
     if rec.get("difficulty") and rec["difficulty"] not in ("easy", "medium", "hard"):
         errs.append("difficulty 只能是 easy / medium / hard")
+    if rec.get("status") and rec["status"] not in STATUSES:
+        errs.append(f"status 必须是 {STATUSES} 之一")
+    if rec.get("last_verified") and not DATE_RE.match(str(rec["last_verified"])):
+        errs.append("last_verified 必须是 YYYY-MM-DD")
+    if rec.get("status") == "deprecated" and not (rec.get("deprecated_note") or rec.get("outcome")):
+        errs.append("标成 deprecated 要写清为什么（deprecated_note）")
     if rec.get("refs") is not None and not isinstance(rec["refs"], list):
         errs.append("refs 必须是字符串数组")
     rid = rec.get("id")
@@ -357,6 +397,8 @@ def cmd_new(a):
         "id": TEMPLATE_ID,
         "title": "一句话说清：什么环境下什么问题怎么解决",
         "kind": "solution",
+        "status": "verified",
+        "last_verified": "<YYYY-MM-DD 最后一次实测通过的日期>",
         "goal": "原始需求：当初想达成什么（别人靠这条判断解法适不适合自己的场景）",
         "trigger": "触发场景：怎么走到这一步、前置条件是什么",
         "problem": "现象 / 报错原文 / 为什么会卡住（写清是模型不可能知道的长尾事实）",
@@ -774,7 +816,7 @@ function detail(id){
 def cmd_site(a):
     recs = load_records()
     data = json.dumps(recs, ensure_ascii=False).replace("</", "<\\/")
-    out = Path(a.out) if a.out else ROOT / "index.html"
+    out = Path(a.out) if a.out else ROOT / "site" / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(SITE_HTML.replace("/*__DATA__*/null", data), encoding="utf-8")
     print(f"已生成 {out}（{len(recs)} 条记录，单文件、可离线打开）")
@@ -947,16 +989,67 @@ def cmd_scan(a):
 
 
 def cmd_publish(a):
-    """一次生成全部公网产物：机器可读索引 + 静态站 + 根目录 SKILL.md。"""
-    import argparse as _ap
-    sub = _ap.Namespace(out=None)
-    cmd_index(sub)
-    cmd_site(sub)
-    src = ROOT / "skills" / "agent-kb" / "SKILL.md"
-    if src.exists():
-        print(f"skill 源文件：{src.relative_to(ROOT.parent)}（安装器只认这一份，避免被识别成两个 skill）")
+    """一次生成全部公网产物：官网页面 + 机器可读索引 + 站点地图/RSS。"""
+    recs = load_records()
+    try:
+        import sitegen
+    except Exception as e:  # noqa: BLE001
+        print(f"（没找到 sitegen.py：{e}，退回单页模式）", file=sys.stderr)
+        import argparse as _ap
+        sub = _ap.Namespace(out=None)
+        cmd_index(sub)
+        cmd_site(sub)
+        return
+    n = sitegen.build(recs, ROOT)
+    print(f"已生成官网：{n} 条记录 → {ROOT}/index.html（条目页 entries/，教程 docs/，图例 legend.html，待复审 review.html）")
+
+
+def cmd_review(a):
+    """待复审清单：超过 STALE_DAYS 没验证过的条目。--issue 可同步到 GitHub issue。"""
+    recs = load_records()
+    stale = [r for r in recs if is_stale(r)]
+    dep = [r for r in recs if rec_status(r) == "deprecated"]
+    exp = [r for r in recs if rec_status(r) == "experimental"]
+    if a.json:
+        print(json.dumps({
+            "stale_days": STALE_DAYS,
+            "stale": [{"id": r["id"], "title": r["title"], "last_verified": last_verified(r)} for r in stale],
+            "deprecated": [{"id": r["id"], "title": r["title"]} for r in dep],
+            "experimental": [{"id": r["id"], "title": r["title"]} for r in exp],
+        }, ensure_ascii=False, indent=2))
+        return
+    print(f"可能过期（>{STALE_DAYS} 天未验证）：{len(stale)} 条")
+    for r in stale:
+        print(f"  · {r['id']}  最后验证 {last_verified(r) or '未知'}  {r['title']}")
+    print(f"已废弃：{len(dep)} 条 · 待复验：{len(exp)} 条")
+    if not (a.issue and a.repo):
+        return
+    if not shutil.which("gh"):
+        die("找不到 gh 命令，无法同步 issue")
+    lines = [f"## 待复审清单（{date.today().isoformat()}）", "",
+             f"距上次验证超过 {STALE_DAYS} 天的条目，重跑一遍 verify.cmd 就能续命：", ""]
+    if stale:
+        for r in stale:
+            lines.append(f"- **{r['id']}** — {r['title']}（最后验证 {last_verified(r) or '未知'}）")
+            lines.append(f"  - 续命：python3 kb.py verify {r['id']} --result worked")
     else:
-        print(f"（没找到 {src}）")
+        lines.append("没有过期条目 ✅")
+    body = "\n".join(lines)
+    found = subprocess.run(
+        ["gh", "issue", "list", "--repo", a.repo, "--label", a.label, "--state", "open",
+         "--limit", "1", "--json", "number,title"], capture_output=True, text=True)
+    issues = json.loads(found.stdout or "[]") if found.returncode == 0 else []
+    if issues:
+        num = issues[0]["number"]
+        subprocess.run(["gh", "issue", "edit", str(num), "--repo", a.repo, "--body", body], check=True)
+        print(f"已更新 review issue #{num}")
+    else:
+        cmd = ["gh", "issue", "create", "--repo", a.repo, "--title", "kb: 待复审清单",
+               "--body", body, "--label", a.label]
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        if p.returncode != 0:
+            die(f"创建 review issue 失败：{p.stderr.strip()}")
+        print(f"已创建 review issue：{p.stdout.strip()}")
 
 
 def main():
@@ -1014,8 +1107,15 @@ def main():
     p.add_argument("--out")
     p.set_defaults(fn=cmd_site)
 
-    p = sub.add_parser("publish", help="一次生成全部公网产物（index + site + SKILL.md）")
+    p = sub.add_parser("publish", help="一次生成全部公网产物（官网页面 + 索引 + RSS）")
     p.set_defaults(fn=cmd_publish)
+
+    p = sub.add_parser("review", help="待复审清单（超过 180 天未验证的条目）")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--issue", action="store_true", help="同步成 GitHub issue")
+    p.add_argument("--repo")
+    p.add_argument("--label", default="kb:review")
+    p.set_defaults(fn=cmd_review)
 
     p = sub.add_parser("index", help="生成机器可读索引 index.json + llms.txt")
     p.add_argument("--out")

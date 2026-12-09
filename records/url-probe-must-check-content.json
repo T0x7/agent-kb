@@ -2,6 +2,8 @@
   "id": "url-probe-must-check-content",
   "title": "探活直播/订阅源必须校验内容语义，只看状态码会把鉴权失败误判成可用",
   "kind": "solution",
+  "status": "verified",
+  "last_verified": "2026-11-17",
   "goal": "批量筛出真正能播的直播源，避免把失效源塞进播放器订阅列表",
   "trigger": "运营商源返回 302，跟随重定向后却是 error code 1034（鉴权失败）",
   "problem": "批量探活 IPTV 源 URL：运营商地址返回 302，跟随后返回 error code 1034（鉴权失败），只看状态码会把它算成「通」。",
@@ -27,6 +29,10 @@
   "evidence": [
     "1169 个候选 URL：宽松判据 405 通，实播仅 123 可用 ⇒ 差 3 倍"
   ],
+  "outcome": "改用内容判据后，可用源从 405 个收敛到 123 个，与实际能播的完全一致",
+  "applies_when": "任何需要批量探活 URL 并判断「是否真能用」的场景",
+  "not_when": "内容格式已知、状态码即可判断的普通接口",
+  "difficulty": "easy",
   "risk": "none",
   "tags": [
     "探活",
@@ -45,9 +51,5 @@
   ],
   "origin": "seed：T0x7 本机实测",
   "created": "2026-12-09",
-  "updated": "2026-12-09",
-  "outcome": "改用内容判据后，可用源从 405 个收敛到 123 个，与实际能播的完全一致",
-  "applies_when": "任何需要批量探活 URL 并判断「是否真能用」的场景",
-  "not_when": "内容格式已知、状态码即可判断的普通接口",
-  "difficulty": "easy"
+  "updated": "2026-12-09"
 }

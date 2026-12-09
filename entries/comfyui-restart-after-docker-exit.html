@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>退出 Docker 后必须重启 ComfyUI：否则 MPS 分配碎片导致换页，小分辨率反而更慢 · agent-kb</title>
+<meta name="description" content="把 ComfyUI 单步 176 秒压下来，恢复可用的出图速度">
+<meta property="og:title" content="退出 Docker 后必须重启 ComfyUI：否则 MPS 分配碎片导致换页，小分辨率反而更慢 · agent-kb">
+<meta property="og:description" content="把 ComfyUI 单步 176 秒压下来，恢复可用的出图速度">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "退出 Docker 后必须重启 ComfyUI：否则 MPS 分配碎片导致换页，小分辨率反而更慢", "description": "把 ComfyUI 单步 176 秒压下来，恢复可用的出图速度", "dateModified": "2026-12-09", "url": "https://t0x7.github.io/agent-kb/entries/comfyui-restart-after-docker-exit.html"}</script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="index.html">首页</a><a href="docs/index.html">使用教程</a><a href="legend.html">图例</a><a href="review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>退出 Docker 后必须重启 ComfyUI：否则 MPS 分配碎片导致换页，小分辨率反而更慢</h1><div><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span></div><div class="eid">comfyui-restart-after-docker-exit</div><p class="lead">把 ComfyUI 单步 176 秒压下来，恢复可用的出图速度</p><div class="mut small">触发场景：退出 Docker 再进推理，速度异常慢，怀疑是算力不够</div><h2>环境指纹</h2><table><tr><td>device</td><td>mac</td></tr><tr><td>chip</td><td>apple-silicon</td></tr><tr><td>backend</td><td>mps</td></tr><tr><td>app</td><td>comfyui</td></tr><tr><td>mem</td><td>64G</td></tr></table><h2>问题</h2><p>推理慢到 176 秒/步，怀疑是算力不够或该降分辨率；真因是旧 ComfyUI 实例的 MPS 分配碎片导致换页。</p><h2>步骤</h2><ol><li><b>完整重启 ComfyUI 进程（不是只重跑工作流，也不是只重启容器）</b><div class="mut small">期望：MPS 分配表清空</div></li><li><b>重启后直接用 1024² 跑，不要为「快」降分辨率</b><div class="mut small">期望：单步耗时从 176s 降到约 49s</div></li></ol><h2>复现判据</h2><div class='card'><pre>同一工作流 1024² 跑一次，计时单步</pre><div class="mut small">期望：单步 &lt; 60s（换页态会 &gt; 150s）</div></div><h2>试过但失败</h2><ul><li><b>降到 512² 求快</b> → 换页态下 512² 反而 176s/步；重启后 1024² 只要 49s/步</li></ul><h2>证据</h2><ul><li>真正的瓶颈是内存挤爆后的换页，不是算力</li></ul><h2>结果</h2><p>完整重启 ComfyUI 后 1024² 单步 49 秒（比 512² 还快 3.6 倍）</p><h2>适用条件</h2><p>内存吃紧的 Apple Silicon（如 64G），且反复启停 ComfyUI / Docker</p><h2>不适用</h2><p class='mut'>内存充裕、不会反复重启实例的场景，一般不会触发</p><div class="mut small">难度：easy</div><h2>验证记录</h2><ul><li>2026-11-13 · <b>worked</b> · T0x7 · 1024² 比 512² 快 3.6 倍</li></ul><div class="mut small">标签：<span class="tag">comfyui</span><span class="tag">mps</span><span class="tag">性能</span><span class="tag">换页</span><span class="tag">apple-silicon</span></div><h2>相关条目</h2><ul><li><a href="mps-float8-quant-emulated.html">Apple MPS 上 w4a8/float8 量化权重跑不了：激活是 float8，MPS 直接抛 TypeError</a></li></ul><div class="card" style="margin-top:24px"><b>这条对你有用吗？</b><div class="mut small">有用就回复一句；已经失效了<a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview&title=过期：comfyui-restart-after-docker-exit" rel="noopener">报一条 issue</a>。</div><div class="mut small">原始 Markdown：<a href="https://t0x7.github.io/agent-kb/entries/comfyui-restart-after-docker-exit.md">entries/comfyui-restart-after-docker-exit.md</a></div></div><p class="mut small"><a href="https://t0x7.github.io/agent-kb/index.json">index.json</a> · <a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a> · <a href="https://t0x7.github.io/agent-kb/entries/comfyui-restart-after-docker-exit.md">给 agent 的原文</a></p>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>

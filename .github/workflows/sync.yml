@@ -40,11 +40,16 @@ jobs:
       - name: 敏感检查（发布前闸门，有问题就不发）
         run: python3 kb.py scan --all
 
+      - name: 过期条目同步到 review issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 kb.py review --issue --repo "${{ github.repository }}" --label kb:review
+
       - name: 提交
         run: |
           git config user.name "agent-kb bot"
           git config user.email "bot@users.noreply.github.com"
-          git add records index.json llms.txt index.html SKILL.md skills
+          git add records index.json llms.txt index.html style.css legend.html review.html sitemap.xml feed.xml entries docs skills
           git diff --staged --quiet || git commit -m "kb: sync $(date -u +%FT%TZ)"
           git pull --rebase origin main
           git push

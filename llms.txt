@@ -1,11 +1,18 @@
-# agent-kb — agent 排障知识库
+# agent-kb — agent 排障知识库（个人可验证）
 
-每条记录 = 环境指纹 → 步骤 → 复现判据 → 验证记录。机器可读全量数据：index.json
+每条记录 = 原始需求 goal → 环境指纹 env → 步骤 steps → 复现判据 verify → 验证记录 verifications。
+走不通的路（dead-end）同样收录：它省的是别人的时间。
 
-- 全志 A40i 电视盒子（AOSP 7.1.1 eng）开启 adb over TCP 5555 并开机自启 | id=a40i-box-adb-tcp-5555 | kind=solution | 已验证×1 | device=tv-box soc=sun8iw11p1 board=a40-p1 os=android-7.1.1 build=eng/test-keys
-- Android 设备节点权限重启后被重置：改权限要靠 init service，不能只 chmod | id=android-dev-node-perm-reset-on-boot | kind=solution | 已验证×1 | device=tv-box soc=sun8iw11p1 os=android-7.1.1
-- 退出 Docker 后必须重启 ComfyUI：否则 MPS 分配碎片导致换页，小分辨率反而更慢 | id=comfyui-restart-after-docker-exit | kind=solution | 已验证×1 | device=mac chip=apple-silicon backend=mps app=comfyui mem=64G
-- Apple MPS 上 w4a8/float8 量化权重跑不了：激活是 float8，MPS 直接抛 TypeError | id=mps-float8-quant-emulated | kind=dead-end | 已验证×1 | device=mac chip=apple-silicon backend=mps os=macos
-- 别把大文件暂存到 QNAP 的 /tmp：只有 64MB tmpfs | id=nas-tmp-64mb-tmpfs | kind=dead-end | 已验证×1 | device=nas vendor=qnap os=qts-5
-- QNAP QTS 5 的 Web 管理界面真实端口是 https://10301，不是 8080 也不是 443 | id=qnap-qts-web-port-10301 | kind=solution | 已验证×1 | device=nas vendor=qnap os=qts-5 arch=x86_64
-- 探活直播/订阅源必须校验内容语义，只看状态码会把鉴权失败误判成可用 | id=url-probe-must-check-content | kind=solution | 已验证×1 | task=source-probe protocol=hls
+机器可读全量数据：index.json（结构化，含每条记录全文）
+条目原文：entries/<id>.md（YAML frontmatter + 正文）
+使用教程：docs/index.html
+
+## 条目
+
+- 全志 A40i 电视盒子（AOSP 7.1.1 eng）开启 adb over TCP 5555 并开机自启 | id=a40i-box-adb-tcp-5555 | type=solution | status=verified | last_verified=2026-11-17 | device=tv-box soc=sun8iw11p1 board=a40-p1 os=android-7.1.1 build=eng/test-keys
+- Android 设备节点权限重启后被重置：改权限要靠 init service，不能只 chmod | id=android-dev-node-perm-reset-on-boot | type=solution | status=verified | last_verified=2026-11-18 | device=tv-box soc=sun8iw11p1 os=android-7.1.1
+- 退出 Docker 后必须重启 ComfyUI：否则 MPS 分配碎片导致换页，小分辨率反而更慢 | id=comfyui-restart-after-docker-exit | type=solution | status=verified | last_verified=2026-11-13 | device=mac chip=apple-silicon backend=mps app=comfyui mem=64G
+- Apple MPS 上 w4a8/float8 量化权重跑不了：激活是 float8，MPS 直接抛 TypeError | id=mps-float8-quant-emulated | type=dead-end | status=verified | last_verified=2026-11-13 | device=mac chip=apple-silicon backend=mps os=macos
+- 别把大文件暂存到 QNAP 的 /tmp：只有 64MB tmpfs | id=nas-tmp-64mb-tmpfs | type=dead-end | status=verified | last_verified=2026-11-18 | device=nas vendor=qnap os=qts-5
+- QNAP QTS 5 的 Web 管理界面真实端口是 https://10301，不是 8080 也不是 443 | id=qnap-qts-web-port-10301 | type=solution | status=verified | last_verified=2026-11-17 | device=nas vendor=qnap os=qts-5 arch=x86_64
+- 探活直播/订阅源必须校验内容语义，只看状态码会把鉴权失败误判成可用 | id=url-probe-must-check-content | type=solution | status=verified | last_verified=2026-11-17 | task=source-probe protocol=hls

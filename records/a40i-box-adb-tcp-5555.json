@@ -2,6 +2,8 @@
   "id": "a40i-box-adb-tcp-5555",
   "title": "全志 A40i 电视盒子（AOSP 7.1.1 eng）开启 adb over TCP 5555 并开机自启",
   "kind": "solution",
+  "status": "verified",
+  "last_verified": "2026-11-17",
   "goal": "拿到一台完全陌生的 A40i 电视盒子，需要开启 adb 调试，才能装应用、看内部状态、排查问题",
   "trigger": "设备到手，没有厂商文档、没有社区指引，不知道从哪下手",
   "problem": "拿到一台 A40i/sun8iw11p1 盒子，不知道怎么开 adb 调试；没有文档、没有厂商支持页面。",
@@ -42,6 +44,10 @@
     "监听面只有 5037(本地) + 5555(自己开的)，无厂商远程后门",
     "实测 adb shell id 为 uid=0"
   ],
+  "outcome": "adb connect 拿到 root shell（uid=0），后续还能靠 init service 持久化设备节点权限",
+  "applies_when": "AOSP 7.1.1 eng/test-keys 且 ro.secure=0 的盒子（adbd 本身以 root 跑）",
+  "not_when": "ro.secure=1 的量产固件：走不通这条路，需要刷机或厂商漏洞",
+  "difficulty": "medium",
   "risk": "low",
   "warn": "开 5555 后同网段任何人都能 root 操作这台设备，只在可信网络里开。",
   "tags": [
@@ -61,9 +67,5 @@
   ],
   "origin": "seed：T0x7 本机实测",
   "created": "2026-12-09",
-  "updated": "2026-12-09",
-  "outcome": "adb connect 拿到 root shell（uid=0），后续还能靠 init service 持久化设备节点权限",
-  "applies_when": "AOSP 7.1.1 eng/test-keys 且 ro.secure=0 的盒子（adbd 本身以 root 跑）",
-  "not_when": "ro.secure=1 的量产固件：走不通这条路，需要刷机或厂商漏洞",
-  "difficulty": "medium"
+  "updated": "2026-12-09"
 }

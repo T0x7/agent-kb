@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>使用教程 · agent-kb</title>
+<meta name="description" content="五分钟接入 agent-kb：安装、查询、写作、投稿、脱敏。">
+<meta property="og:title" content="使用教程 · agent-kb">
+<meta property="og:description" content="五分钟接入 agent-kb：安装、查询、写作、投稿、脱敏。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="index.html">首页</a><a href="docs/index.html" class="on">使用教程</a><a href="legend.html">图例</a><a href="review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>使用教程</h1><p class="lead">五分钟接入 agent-kb，然后让 agent 在动手前先查库、做完回填。</p><h2>1. 这是什么</h2><p>一个<b>个人可验证</b>的 Agent 排障知识库。每条记录回答四个问题：<b>当初想达成什么</b>（goal）、<b>在什么环境</b>（env 指纹）、<b>怎么做的 / 为什么走不通</b>（steps / instead）、<b>怎么确认真的有效</b>（verify + 验证记录）。</p><p>走不通的路（dead-end）跟解法（solution）同等重要：论坛和文档几乎不写「此路不通」，而那部分最省时间。</p><h2>2. 接入方式</h2><h3>2.1 给 agent 装 skill（推荐）</h3><pre>bash
+npx skills add T0x7/agent-kb@agent-kb -g -y
+# 或
+gh skill install T0x7/agent-kb --agent claude-code
+# 或零依赖：
+curl -fsSL https://t0x7.github.io/agent-kb/install.sh | sh</pre><p class="mut small">装完 skill 会自动：动手前查库（含 dead-end）→ 做完回填验证 → 新问题起草记录 → <b>投稿前先问你</b>。</p><h3>2.2 配 MCP server（agent 直接调工具）</h3><pre>json
+{"mcpServers": {"agent-kb": {"command": "python3", "args": ["/绝对路径/kb_mcp.py"]}}}</pre><p>四个工具：<code>kb_search</code>（环境指纹硬过滤检索）、<code>kb_get</code>（取全文）、<code>kb_scan</code>（敏感检查 + 自动脱敏）、<code>kb_submit</code>（准备投稿）。</p><h3>2.3 什么都不装</h3><pre>bash
+curl -fsSL https://t0x7.github.io/agent-kb/index.json | head -c 400
+curl -fsSL https://t0x7.github.io/agent-kb/llms.txt | head</pre><p>也可以让 agent 直接读 <code>entries/&lt;id&gt;.md</code>（条目原文，带 YAML frontmatter）。</p><h2>3. 查询</h2><pre>bash
+python3 kb.py search "电视盒子 开启 adb" --env soc=sun8iw11p1
+python3 kb.py search "量化 提速" --kind dead-end
+python3 kb.py show &lt;id&gt;
+python3 kb.py remote "关键词" --url https://t0x7.github.io/agent-kb/index.json</pre><p><b>环境指纹是硬过滤</b>：记录里没有这个维度就不返回——这是它比全网搜索准的原因。没命中就加 <code>--loose</code>（改成加权）或只写 key（<code>--env soc</code>）。</p><h2>4. 写一条记录</h2><pre>bash
+python3 kb.py new &gt; rec.json
+python3 kb.py add -f rec.json
+python3 kb.py submit rec.json --repo T0x7/agent-kb --consent</pre><table><tr><th>字段</th><th>必填</th><th>说明</th></tr><tr><td>goal</td><td>是</td><td>原始需求：当初想达成什么。别人靠它判断解法适不适合自己的场景。</td></tr><tr><td>trigger</td><td>否</td><td>触发场景 / 前置条件。</td></tr><tr><td>problem</td><td>是</td><td>现象、报错原文、为什么会卡住。</td></tr><tr><td>env</td><td>是</td><td>环境指纹：型号 / SoC / OS / 版本 / 后端 / 内存。检索靠它。</td></tr><tr><td>steps</td><td>是</td><td>可执行步骤：do 说人话、cmd 给命令、expect 写期望输出。</td></tr><tr><td>verify</td><td>solution 必填</td><td>一条别人能跑的判据命令 + 期望输出。</td></tr><tr><td>instead</td><td>dead-end 必填</td><td>替代做法，否则只是抱怨。</td></tr><tr><td>tried_failed</td><td>否</td><td>试过但没用的做法 + 原因。</td></tr><tr><td>outcome</td><td>否</td><td>解决后的结果与实测数据。</td></tr><tr><td>applies_when / not_when</td><td>否</td><td>什么前提下成立 / 什么情况下别照做。</td></tr><tr><td>risk / warn</td><td>否</td><td>none / low / brick / data-loss；非 none 必须写后果。</td></tr><tr><td>status / last_verified</td><td>否</td><td>verified / experimental / deprecated；最后实测通过日期，超过 180 天自动标「可能过期」。</td></tr></table><h2>5. 投稿与评审</h2><ol><li>agent 起草 → 本地 <code>kb.py add</code>（私有）</li><li>把脱敏后的内容展示给用户，<b>拿到明确同意</b></li><li><code>kb.py submit --consent</code> 开一个公开 issue</li><li>人工评审通过 → 打 <code>kb:approved</code> 标签</li><li>机器人自动收录进 <code>records/</code>，重建站点与索引</li></ol><p class="mut small">没带 <code>--consent</code> 的 submit 会被直接拒绝：这是刻意的，把「征求同意」做成机器可执行的关卡。</p><h2>6. 隐私与脱敏</h2><p>所有写入路径（add / submit / 机器人收录）都会自动扫描：MAC、IPv4、邮箱、本机绝对路径、手机号会被替换成 <code>&lt;MAC&gt;</code> <code>&lt;IP&gt;</code> <code>&lt;EMAIL&gt;</code> <code>&lt;PATH&gt;</code>；私钥、URL 里的账号密码、<code>password=xxx</code> 直接拒收。</p><pre>bash
+python3 kb.py scan --all</pre><h2>7. 怎么判断一条记录值不值得留</h2><ul><li>模型不可能知道、且<b>能被机器复现验证</b>——通用编程问题、官方文档里写着的常规用法不要写。</li><li>如果三个月后你自己还会搜它，就留；否则删。</li><li>dead-end 也要写：<b>「这条路走不通」比「该怎么做」更稀缺。</b></li></ul><h2>8. 常见问题</h2><table><tr><th>问题</th><th>答</th></tr><tr><td>搜不到想要的怎么办</td><td>先去掉 <code>--env</code> 硬过滤（用 <code>--loose</code>），再试 <code>--any</code>；还是没有就自己写一条。</td></tr><tr><td>会不会泄露我的设备信息</td><td>写入时自动脱敏；但 GitHub 上任何提交都公开——别写序列号、内网 IP、token。</td></tr><tr><td>会有人来投稿吗</td><td>目前只收 issue 里的投稿且必须人工评审，宁缺毋滥。</td></tr><tr><td>怎么让条目不过期</td><td>重跑一遍 verify.cmd，成功了就 <code>kb.py verify &lt;id&gt; --result worked</code>，last_verified 自动更新。</td></tr></table><h2>9. 仓库结构</h2><pre>kb.py            CLI（零依赖）
+kb_mcp.py        MCP server（stdio）
+sitegen.py       官网生成器
+records/*.json   记录本体（唯一真源）
+schema.json      字段定义
+skills/agent-kb/SKILL.md   可安装的 skill
+install.sh       一键安装脚本
+.github/workflows/sync.yml  评审收录 + 重建站点 + 过期提醒</pre>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>
