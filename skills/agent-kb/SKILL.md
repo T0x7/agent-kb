@@ -15,7 +15,7 @@ description: 排障/折腾具体设备、环境、版本时，先查 agent-kb �
 
 ```bash
 curl -fsSL https://t0x7.github.io/agent-kb/kb.py -o kb.py && chmod +x kb.py
-export KB=./kb.py        # 下面都用 $KB
+export KB=./kb.py        # 下面都用 $KB；本机若已克隆仓库，直接用 <克隆路径>/kb.py
 ```
 
 零依赖，只用 Python 标准库。
