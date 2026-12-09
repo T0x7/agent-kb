@@ -127,13 +127,13 @@ input[type=search]{font:inherit;padding:9px 12px;border:1px solid var(--line);bo
 """
 
 
-def layout(title, desc, body, nav_on="", extra_head=""):
+def layout(title, desc, body, nav_on="", extra_head="", prefix=""):
     nav = [("index.html", "首页", "index"), ("docs/index.html", "使用教程", "docs"),
            ("legend.html", "图例", "legend"), ("review.html", "待复审", "review")]
     links = ""
     for href, label, on in nav:
         cls = ' class="on"' if on == nav_on else ""
-        links += '<a href="' + href + '"' + cls + ">" + label + "</a>"
+        links += '<a href="' + prefix + href + '"' + cls + ">" + label + "</a>"
     head = [
         "<!doctype html>",
         '<html lang="zh-CN">',
@@ -297,9 +297,9 @@ def entry_body(rec, all_recs):
              + esc("过期：" + rec["id"]) + '" rel="noopener">报一条 issue</a>。</div>'
              '<div class="mut small">原始 Markdown：<a href="' + SITE_URL + "/entries/" + esc(rec["id"])
              + '.md">entries/' + esc(rec["id"]) + ".md</a></div></div>")
-    p.append('<p class="mut small"><a href="' + SITE_URL + '/index.json">index.json</a> · '
-             '<a href="' + SITE_URL + '/llms.txt">llms.txt</a> · '
-             '<a href="' + SITE_URL + "/entries/" + esc(rec["id"]) + '.md">给 agent 的原文</a></p>')
+    p.append('<p class="mut small"><a href="../index.json">index.json</a> · '
+             '<a href="../llms.txt">llms.txt</a> · '
+             '<a href="../entries/' + esc(rec["id"]) + '.md">给 agent 的原文</a></p>')
     return "".join(p)
 
 
@@ -702,7 +702,7 @@ def build(recs, out_dir):
         layout(SITE_NAME + " — agent 排障知识库", "把 agent 排过的坑公开出来：需求、环境指纹、可复现判据、验证记录。",
                build_index(recs), "index"), encoding="utf-8")
     (out_dir / "docs" / "index.html").write_text(
-        layout("使用教程", "五分钟接入 agent-kb：安装、查询、写作、投稿、脱敏。", build_docs(), "docs"), encoding="utf-8")
+        layout("使用教程", "五分钟接入 agent-kb：安装、查询、写作、投稿、脱敏。", build_docs(), "docs", "", "../"), encoding="utf-8")
     (out_dir / "legend.html").write_text(
         layout("图例", "solution / dead-end / verified / risk / 可能过期 各是什么意思。", build_legend(), "legend"), encoding="utf-8")
     (out_dir / "review.html").write_text(
@@ -714,7 +714,7 @@ def build(recs, out_dir):
               "url": SITE_URL + "/entries/" + str(rid) + ".html"}
         extra = '<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False) + "</script>"
         (out_dir / "entries" / (str(rid) + ".html")).write_text(
-            layout(r.get("title", rid), r.get("goal", ""), entry_body(r, recs), "", extra), encoding="utf-8")
+            layout(r.get("title", rid), r.get("goal", ""), entry_body(r, recs), "", extra, "../"), encoding="utf-8")
         (out_dir / "entries" / (str(rid) + ".md")).write_text(entry_markdown(r), encoding="utf-8")
     (out_dir / "index.json").write_text(build_index_json(recs), encoding="utf-8")
     (out_dir / "llms.txt").write_text(build_llms(recs), encoding="utf-8")
