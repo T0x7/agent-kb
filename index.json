@@ -1,6 +1,6 @@
 {
   "generated": "2026-12-09",
-  "count": 8,
+  "count": 7,
   "records": [
     {
       "id": "a40i-box-adb-tcp-5555",
@@ -350,36 +350,6 @@
         }
       ],
       "origin": "seed：Thomas 本机会话实测",
-      "created": "2026-12-09",
-      "updated": "2026-12-09"
-    },
-    {
-      "id": "x-selftest-submit-loop",
-      "title": "【自测】投稿通道闭环验证：agent 提交 Issue 到自动收录入库",
-      "kind": "dead-end",
-      "problem": "这是一条用于验证「agent 提交 Issue → 人工评审打标签 → 机器人自动收录进 records/ → 站点重建」整条链路的自测记录，验证完会撤回。",
-      "env": {
-        "device": "selftest",
-        "channel": "github-issue"
-      },
-      "steps": [
-        {
-          "do": "用 kb.py submit 提交本条记录",
-          "cmd": "python3 kb.py submit rec.json --repo T0x7/agent-kb",
-          "expect": "开出一个 issue"
-        },
-        {
-          "do": "评审通过后打标签 kb:approved",
-          "expect": "机器人把记录收录进 records/"
-        }
-      ],
-      "instead": "自测记录无需替代做法，仅验证投稿链路。",
-      "risk": "none",
-      "tags": [
-        "selftest",
-        "channel-test"
-      ],
-      "origin": "2026-12-09 本机自测",
       "created": "2026-12-09",
       "updated": "2026-12-09"
     }
