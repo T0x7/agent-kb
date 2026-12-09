@@ -716,7 +716,7 @@ def cmd_import_issues(a):
     if not shutil.which("gh"):
         die("找不到 gh 命令")
     cmd = ["gh", "issue", "list", "--repo", a.repo, "--label", a.label,
-           "--state", "all", "--limit", str(a.limit), "--json", "number,title,body"]
+           "--state", a.state, "--limit", str(a.limit), "--json", "number,title,body"]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         die(f"gh issue list 失败：{r.stderr.strip()}")
@@ -828,6 +828,7 @@ def main():
     p.add_argument("--repo", required=True)
     p.add_argument("--label", default="kb:approved")
     p.add_argument("--limit", type=int, default=50)
+    p.add_argument("--state", choices=["open", "closed", "all"], default="open")
     p.add_argument("--force", action="store_true")
     p.set_defaults(fn=cmd_import_issues)
 
