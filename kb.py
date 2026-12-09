@@ -954,11 +954,9 @@ def cmd_publish(a):
     cmd_site(sub)
     src = ROOT / "skills" / "agent-kb" / "SKILL.md"
     if src.exists():
-        dst = ROOT / "SKILL.md"
-        dst.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
-        print(f"已同步 {dst.name}（来自 skills/agent-kb/SKILL.md）")
+        print(f"skill 源文件：{src.relative_to(ROOT.parent)}（安装器只认这一份，避免被识别成两个 skill）")
     else:
-        print(f"（没找到 {src}，跳过 SKILL.md 同步）")
+        print(f"（没找到 {src}）")
 
 
 def main():

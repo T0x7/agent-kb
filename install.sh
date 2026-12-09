@@ -13,7 +13,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 echo "下载 skill 与 CLI ..."
-curl -fsSL "$BASE/SKILL.md" -o "$TMP/SKILL.md"
+curl -fsSL "$BASE/skills/agent-kb/SKILL.md" -o "$TMP/SKILL.md"
 curl -fsSL "$BASE/kb.py" -o "$TMP/kb.py"
 
 if [ -n "$DEST" ]; then

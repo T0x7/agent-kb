@@ -129,7 +129,7 @@ python3 kb.py verify <id> --result failed --note "为什么在你的环境里不
 kb.py            CLI（零依赖，Python 标准库）
 records/*.json   记录本体，一一条
 schema.json      字段定义
-skills/agent-kb/SKILL.md   可安装的 skill（根目录 SKILL.md 是它的副本）
+skills/agent-kb/SKILL.md   可安装的 skill（唯一一份，安装器按这个目录名识别）
 install.sh       一键安装脚本（装 skill + CLI 到本机 agent 的 skills 目录）
 index.html      生成的静态站（GitHub Pages 从仓库根发布）
 index.json      机器可读全量数据（agent 直接拉这个）
