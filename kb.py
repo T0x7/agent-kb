@@ -1052,6 +1052,84 @@ def cmd_review(a):
         print(f"已创建 review issue：{p.stdout.strip()}")
 
 
+def cmd_selftest(a):
+    """官网自检：断链 / 内联脚本语法 / HTML 标签闭合。CI 发布前必跑。"""
+    import re as _re
+    import shutil as _shutil
+    import subprocess as _subprocess
+    import tempfile
+    from html.parser import HTMLParser
+
+    VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
+            "source", "track", "wbr"}
+    files = sorted(ROOT.glob("*.html")) + sorted((ROOT / "entries").glob("*.html")) + sorted((ROOT / "docs").glob("*.html"))
+    problems = []
+
+    for f in files:
+        base = f.parent
+        text = f.read_text(encoding="utf-8")
+        text = _re.sub(r"<script[^>]*>.*?</script>", "", text, flags=_re.S)  # 跳过内联脚本里的字符串
+        for href in _re.findall(r'href="([^"#][^"]*)"', text):
+            if href.startswith("http") or href.startswith("mailto"):
+                continue
+            if not (base / href).exists():
+                problems.append(f"断链 {f.relative_to(ROOT)} -> {href}")
+
+    class P(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.stack = []
+            self.err = []
+
+        def handle_starttag(self, tag, attrs):
+            if tag not in VOID:
+                self.stack.append(tag)
+
+        def handle_endtag(self, tag):
+            if tag in VOID:
+                return
+            if not self.stack:
+                self.err.append(f"多余的 </{tag}>")
+            elif self.stack[-1] == tag:
+                self.stack.pop()
+            else:
+                self.err.append(f"标签不匹配：期望 </{self.stack[-1]}> 收到 </{tag}>")
+
+    for f in files:
+        p = P()
+        p.feed(f.read_text(encoding="utf-8"))
+        if p.err or p.stack:
+            problems.append(f"HTML 结构 {f.relative_to(ROOT)}: {p.err[:2]} 未闭合 {p.stack[:4]}")
+
+    idx = ROOT / "index.html"
+    if idx.exists():
+        h = idx.read_text(encoding="utf-8")
+        i = h.find("<script>")
+        j = h.find("</script>", i)
+        if i == -1 or j == -1:
+            problems.append("首页内联脚本标签不完整")
+        else:
+            js = h[i + len("<script>"):j]
+            if _shutil.which("node"):
+                with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
+                    tf.write(js)
+                    tmp = tf.name
+                p = _subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+                if p.returncode != 0:
+                    problems.append("首页内联脚本语法错误：" + (p.stderr.strip().splitlines() or [""])[0])
+            else:
+                print("（没找到 node，跳过脚本语法检查）")
+
+    for x in problems:
+        print("  x " + x)
+    print(f"自检 {len(files)} 个页面，发现 {len(problems)} 个问题")
+    sys.exit(1 if problems else 0)
+
+
 def main():
     ap = argparse.ArgumentParser(prog="kb.py", description="agent-kb：带环境指纹的排障知识库")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1109,6 +1187,9 @@ def main():
 
     p = sub.add_parser("publish", help="一次生成全部公网产物（官网页面 + 索引 + RSS）")
     p.set_defaults(fn=cmd_publish)
+
+    p = sub.add_parser("selftest", help="官网自检（断链 / 脚本语法 / HTML 结构）")
+    p.set_defaults(fn=cmd_selftest)
 
     p = sub.add_parser("review", help="待复审清单（超过 180 天未验证的条目）")
     p.add_argument("--json", action="store_true")

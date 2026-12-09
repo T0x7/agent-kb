@@ -37,6 +37,9 @@ jobs:
       - name: 重建索引、站点与 skill 副本
         run: python3 kb.py publish
 
+      - name: 官网自检（断链 / 脚本语法 / HTML 结构）
+        run: python3 kb.py selftest
+
       - name: 敏感检查（发布前闸门，有问题就不发）
         run: python3 kb.py scan --all
 

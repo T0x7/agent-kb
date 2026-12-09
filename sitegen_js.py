@@ -41,11 +41,11 @@ function match(r, qt){
   return hit ? total * (0.5 + 0.5 * hit / qt.size) : 0;
 }
 function card(r){
-  const kind = r.kind === "dead-end" ? "dead-end" : "solution";
-  return "<div class=\"card\"><b>" + kind + "</b> · " +
-    "<a href=\"entries/" + r.id + ".html\">" + r.title + "</a>" +
-    "<div class=\"mut small\">" + (r.goal || "") + "</div>" +
-    "<div class=\"eid\">" + r.id + "</div></div>";
+  const kind = r.kind === 'dead-end' ? 'dead-end' : 'solution';
+  return '<div class="card"><b>' + kind + '</b> · ' +
+    '<a href="entries/' + r.id + '.html">' + r.title + '</a>' +
+    '<div class="mut small">' + (r.goal || '') + '</div>' +
+    '<div class="eid">' + r.id + '</div></div>';
 }
 function render(){
   const qt = tokenize(q.value);
@@ -53,8 +53,8 @@ function render(){
   const rows = D.map(function(r){ return { r: r, s: match(r, qt) }; })
                    .filter(function(x){ return x.s > 0; })
                    .sort(function(a, b){ return b.s - a.s; });
-  list.innerHTML = rows.length ? rows.map(function(x){ return card(x.r); }).join("")
-    : "<div class=\"card mut\">没有命中。换个词，或看下面的按设备 / 按任务索引。</div>";
+  list.innerHTML = rows.length ? rows.map(function(x){ return card(x.r); }).join('')
+    : '<div class="card mut">没有命中。换个词，或看下面的按设备 / 按任务索引。</div>';
 }
 q.addEventListener("input", render);
 """
