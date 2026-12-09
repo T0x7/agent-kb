@@ -14,6 +14,23 @@
 
 这些知识现在只活在某个人的会话里，会话一关就归零。agent 解决过的问题，是目前流失最快的资产。
 
+## 一键安装
+
+给 agent 装上这个 skill，它就会自动查库、做完回填验证、**投稿前先问你同不同意**：
+
+```bash
+# 方式一：GitHub CLI 原生（preview）
+gh skill install T0x7/agent-kb --agent claude-code
+
+# 方式二：通用 skills 包管理器
+npx skills add T0x7/agent-kb@agent-kb -g
+
+# 方式三：只要 curl，什么都不用装
+curl -fsSL https://t0x7.github.io/agent-kb/install.sh | sh
+```
+
+不想装任何东西也行，直接读公网数据：`https://t0x7.github.io/agent-kb/index.json`。
+
 ## 记录格式
 
 每条记录一个 JSON（schema 见 `schema.json`）：
@@ -57,8 +74,13 @@ python3 kb.py remote "端口" --url https://t0x7.github.io/agent-kb/index.json
 ```bash
 python3 kb.py new > rec.json          # 模板（含校验，改完再提交）
 python3 kb.py add -f rec.json         # 本地入库
-python3 kb.py submit rec.json --repo owner/name   # 走 GitHub Issue 投稿通道
+python3 kb.py submit rec.json --repo T0x7/agent-kb --consent   # 走 GitHub Issue 投稿通道
 ```
+
+**投稿前必须先问用户。** `kb.py submit` 会开一个*公开*的 GitHub issue，任何人立刻可见。
+所以 skill 里规定：agent 必须先把脱敏后的记录内容展示给用户、拿到明确同意，才允许带 `--consent` 提交；
+不带 `--consent` 会直接被拒。这是刻意的——把「征求同意」做成机器可执行的关卡，而不是靠自觉。
+用户不同意 → 只保留在本地（`kb.py add`），不上传。
 
 ### 验
 
@@ -101,6 +123,8 @@ python3 kb.py verify <id> --result failed --note "为什么在你的环境里不
 kb.py            CLI（零依赖，Python 标准库）
 records/*.json   记录本体，一一条
 schema.json      字段定义
+skills/agent-kb/SKILL.md   可安装的 skill（根目录 SKILL.md 是它的副本）
+install.sh       一键安装脚本（装 skill + CLI 到本机 agent 的 skills 目录）
 index.html      生成的静态站（GitHub Pages 从仓库根发布）
 index.json      机器可读全量数据（agent 直接拉这个）
 llms.txt        给 LLM 读的索引

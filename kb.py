@@ -790,6 +790,7 @@ def issue_body(rec):
     return (
         "<!-- kb-record v1 -->\n"
         "这是一条 agent 排障记录。审阅通过后给 issue 加 label kb:approved，机器人会收录进 records/。\n\n"
+        "本条由 agent 在向用户展示下方内容（已脱敏）并获得明确同意后提交。\n\n"
         + FENCE + "json\n" + json.dumps(rec, ensure_ascii=False, indent=2) + "\n" + FENCE + "\n"
     )
 
@@ -807,6 +808,13 @@ def cmd_submit(a):
         die("记录未通过校验：\n  - " + "\n  - ".join(errs))
     title = f"[kb:{rec.get('kind')}] {rec.get('title')}"
     body = issue_body(rec)
+    if not a.consent:
+        print("将要公开的内容（已脱敏）：")
+        print(json.dumps(rec, ensure_ascii=False, indent=2))
+        die("投稿前必须先获得用户明确同意。\n"
+            "  kb.py submit 会开一个**公开**的 GitHub issue，任何人立刻可见。\n"
+            "  请把上面这份内容展示给用户，得到明确同意后再加 --consent 重跑。\n"
+            "  用户不同意 → 只保留在本地（kb.py add），不要上传。")
     if not a.repo:
         print(f"（未指定 --repo，只打印 issue 内容）\n\n标题：{title}\n\n{body}")
         return
@@ -901,6 +909,21 @@ def cmd_scan(a):
     sys.exit(1 if bad else 0)
 
 
+def cmd_publish(a):
+    """一次生成全部公网产物：机器可读索引 + 静态站 + 根目录 SKILL.md。"""
+    import argparse as _ap
+    sub = _ap.Namespace(out=None)
+    cmd_index(sub)
+    cmd_site(sub)
+    src = ROOT / "skills" / "agent-kb" / "SKILL.md"
+    if src.exists():
+        dst = ROOT / "SKILL.md"
+        dst.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+        print(f"已同步 {dst.name}（来自 skills/agent-kb/SKILL.md）")
+    else:
+        print(f"（没找到 {src}，跳过 SKILL.md 同步）")
+
+
 def main():
     ap = argparse.ArgumentParser(prog="kb.py", description="agent-kb：带环境指纹的排障知识库")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -956,6 +979,9 @@ def main():
     p.add_argument("--out")
     p.set_defaults(fn=cmd_site)
 
+    p = sub.add_parser("publish", help="一次生成全部公网产物（index + site + SKILL.md）")
+    p.set_defaults(fn=cmd_publish)
+
     p = sub.add_parser("index", help="生成机器可读索引 index.json + llms.txt")
     p.add_argument("--out")
     p.set_defaults(fn=cmd_index)
@@ -979,6 +1005,7 @@ def main():
     p.add_argument("--repo", help="owner/name；不给就只打印 issue 内容")
     p.add_argument("--label", default="kb:record")
     p.add_argument("--no-redact", action="store_true", help="跳过自动脱敏（高危凭据仍然拒收）")
+    p.add_argument("--consent", action="store_true", help="确认已向用户展示内容并获得明确同意")
     p.set_defaults(fn=cmd_submit)
 
     p = sub.add_parser("import-issues", help="把带 kb:approved 标签的 issue 导入成记录")
