@@ -17,7 +17,7 @@ python3 $KB search "关键词" --kind dead-end        # 先看此路不通
 python3 $KB show <id>                             # 全文：步骤 / 判据 / 证据
 
 # 读公网库（没装本地库时）：
-python3 $KB remote "关键词" --url https://<公网地址>/site/index.json
+python3 $KB remote "关键词" --url https://t0x7.github.io/agent-kb/index.json
 ```
 
 - `--env k=v` 是**硬过滤**（记录里没有这个维度就不返回），这是它比全网搜索准的原因；没命中再试 `--loose` 或只写 `--env soc`。
@@ -57,6 +57,6 @@ python3 $KB submit /tmp/rec.json --repo owner/name  # 或者走公网投稿通�
 ## 4. 给人的视图
 
 ```bash
-python3 $KB index     # 生成 site/index.json（机器可读）+ site/llms.txt
-python3 $KB site      # 生成 site/index.html，单文件，可直接打开或丢到静态托管
+python3 $KB index     # 生成 index.json（机器可读）+ llms.txt
+python3 $KB site      # 生成 index.html，单文件，可直接打开或丢到静态托管
 ```

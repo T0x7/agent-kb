@@ -46,7 +46,7 @@ python3 kb.py search "量化 提速" --kind dead-end      # 先看此路不通
 python3 kb.py show <id>                                # 全文：步骤/判据/证据
 
 # 远端公网库（别的 agent 零安装就能读）
-python3 kb.py remote "端口" --url https://<host>/site/index.json
+python3 kb.py remote "端口" --url https://t0x7.github.io/agent-kb/index.json
 ```
 
 环境指纹是**硬过滤**：记录里没有这个维度就不返回，这是它比全网搜索准的原因。
@@ -90,7 +90,9 @@ python3 kb.py verify <id> --result failed --note "为什么在你的环境里不
 kb.py            CLI（零依赖，Python 标准库）
 records/*.json   记录本体，一一条
 schema.json      字段定义
-site/            生成的静态站 + index.json（机器可读）+ llms.txt
+index.html      生成的静态站（GitHub Pages 从仓库根发布）
+index.json      机器可读全量数据（agent 直接拉这个）
+llms.txt        给 LLM 读的索引
 .github/workflows/sync.yml   定时把已评审的 issue 收录进来并重建站点
 SKILL.md         给 agent 的使用说明
 ```

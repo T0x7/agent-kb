@@ -634,7 +634,7 @@ function detail(id){
 def cmd_site(a):
     recs = load_records()
     data = json.dumps(recs, ensure_ascii=False).replace("</", "<\\/")
-    out = Path(a.out) if a.out else ROOT / "site" / "index.html"
+    out = Path(a.out) if a.out else ROOT / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(SITE_HTML.replace("/*__DATA__*/null", data), encoding="utf-8")
     print(f"已生成 {out}（{len(recs)} 条记录，单文件、可离线打开）")
@@ -648,7 +648,7 @@ FENCE = chr(96) * 3
 def cmd_index(a):
     recs = load_records()
     payload = {"generated": date.today().isoformat(), "count": len(recs), "records": recs}
-    out = Path(a.out) if a.out else ROOT / "site" / "index.json"
+    out = Path(a.out) if a.out else ROOT / "index.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     llms = out.parent / "llms.txt"
