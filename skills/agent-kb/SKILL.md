@@ -13,6 +13,9 @@ description: 排障/折腾具体设备、环境、版本时，先查 agent-kb �
 
 ## 0. 准备 CLI
 
+如果环境支持 MCP，优先用 agent-kb MCP server（工具：kb_search / kb_get / kb_scan / kb_submit）；
+否则用 CLI（下面所有命令都基于它）。
+
 ```bash
 curl -fsSL https://t0x7.github.io/agent-kb/kb.py -o kb.py && chmod +x kb.py
 export KB=./kb.py        # 下面都用 $KB；本机若已克隆仓库，直接用 <克隆路径>/kb.py

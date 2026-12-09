@@ -15,6 +15,7 @@ trap 'rm -rf "$TMP"' EXIT
 echo "下载 skill 与 CLI ..."
 curl -fsSL "$BASE/skills/agent-kb/SKILL.md" -o "$TMP/SKILL.md"
 curl -fsSL "$BASE/kb.py" -o "$TMP/kb.py"
+curl -fsSL "$BASE/kb_mcp.py" -o "$TMP/kb_mcp.py"
 
 if [ -n "$DEST" ]; then
   TARGETS="$DEST"
@@ -36,7 +37,8 @@ for t in $TARGETS; do
   mkdir -p "$t/agent-kb"
   cp "$TMP/SKILL.md" "$t/agent-kb/SKILL.md"
   cp "$TMP/kb.py" "$t/agent-kb/kb.py"
-  chmod +x "$t/agent-kb/kb.py"
+  cp "$TMP/kb_mcp.py" "$t/agent-kb/kb_mcp.py"
+  chmod +x "$t/agent-kb/kb.py" "$t/agent-kb/kb_mcp.py"
   echo "已安装 -> $t/agent-kb"
   LAST="$t/agent-kb"
 done

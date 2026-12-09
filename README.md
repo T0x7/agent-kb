@@ -31,6 +31,38 @@ curl -fsSL https://t0x7.github.io/agent-kb/install.sh | sh
 
 不想装任何东西也行，直接读公网数据：`https://t0x7.github.io/agent-kb/index.json`。
 
+## 用 MCP 接入（agent 首选）
+
+一个 stdio MCP server，4 个工具：`kb_search`（环境指纹硬过滤检索）、`kb_get`（取全文）、
+`kb_scan`（敏感检查 + 自动脱敏）、`kb_submit`（准备投稿，**必须带用户同意才会真发**）。
+
+```json
+{
+  "mcpServers": {
+    "agent-kb": {
+      "command": "python3",
+      "args": ["/绝对路径/kb_mcp.py"]
+    }
+  }
+}
+```
+
+Claude Code 一行接上：
+
+```bash
+claude mcp add agent-kb -- python3 /绝对路径/kb_mcp.py
+```
+
+零安装用法（需要 `kb.py` 同目录）：
+
+```bash
+curl -fsSL https://t0x7.github.io/agent-kb/kb_mcp.py -o kb_mcp.py
+curl -fsSL https://t0x7.github.io/agent-kb/kb.py -o kb.py
+```
+
+数据源：同目录有 `records/` 就读本地，否则读公网 `index.json`；
+用 `AGENT_KB_INDEX` / `AGENT_KB_DIR` 可覆盖。
+
 ## 记录格式
 
 每条记录一个 JSON（schema 见 `schema.json`）：
