@@ -1,0 +1,38 @@
+{
+  "id": "nas-tmp-64mb-tmpfs",
+  "title": "别把大文件暂存到 QNAP 的 /tmp：只有 64MB tmpfs",
+  "kind": "dead-end",
+  "problem": "在 NAS 上做固件/镜像中转时把暂存放 /tmp，大文件直接写失败，报错却像磁盘满。",
+  "env": {
+    "device": "nas",
+    "vendor": "qnap",
+    "os": "qts-5"
+  },
+  "steps": [
+    {
+      "do": "把几百 MB 的包放 /tmp",
+      "cmd": "cp fw.img /tmp/",
+      "expect": "No space left on device（tmpfs 仅 64MB）"
+    }
+  ],
+  "instead": "暂存用数据盘目录，例如 /share/CACHEDEV2_DATA/.tmp",
+  "risk": "none",
+  "tags": [
+    "nas",
+    "qnap",
+    "tmp",
+    "tmpfs",
+    "暂存"
+  ],
+  "verifications": [
+    {
+      "result": "worked",
+      "date": "2026-11-18",
+      "by": "thomas",
+      "note": "复现了写入失败，改数据盘后正常"
+    }
+  ],
+  "origin": "seed：Thomas 本机会话实测",
+  "created": "2026-12-09",
+  "updated": "2026-12-09"
+}

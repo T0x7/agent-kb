@@ -1,0 +1,54 @@
+{
+  "id": "android-dev-node-perm-reset-on-boot",
+  "title": "Android 设备节点权限重启后被重置：改权限要靠 init service，不能只 chmod",
+  "kind": "solution",
+  "problem": "chmod 660 /dev/ttyS4 当场生效，重启后被打回 666/777，厂商内核 ueventd.rc 里没有对应规则。",
+  "env": {
+    "device": "tv-box",
+    "soc": "sun8iw11p1",
+    "os": "android-7.1.1"
+  },
+  "steps": [
+    {
+      "do": "写一个 init service 放在 /system/etc/init/xxx.rc（Android 7.x init 会解析该目录）",
+      "cmd": "service fixperm /system/bin/sh -c 'chmod 660 /dev/ttyS4'\n    class late_start\n    user root\n    oneshot\non property:sys.boot_completed=1\n    start fixperm"
+    },
+    {
+      "do": "重启后确认 service 跑过且权限正确",
+      "cmd": "getprop init.svc.fixperm; ls -l /dev/ttyS4",
+      "expect": "stopped（oneshot 正常结束）且权限为 crw-rw----"
+    }
+  ],
+  "verify": {
+    "cmd": "ls -l /dev/ttyS4",
+    "expect": "权限为 660，重启后仍保持"
+  },
+  "tried_failed": [
+    {
+      "what": "只 chmod 不写 init service",
+      "result": "设备节点由内核开机重建，权限被重置"
+    }
+  ],
+  "evidence": [
+    "/system/etc/init/*.rc 是改启动期行为的通用落点（同一套路已用于开机常开 5555）"
+  ],
+  "risk": "low",
+  "tags": [
+    "android",
+    "init",
+    "权限",
+    "串口",
+    "ttyS4"
+  ],
+  "verifications": [
+    {
+      "result": "worked",
+      "date": "2026-11-18",
+      "by": "thomas",
+      "note": "重启后权限保持"
+    }
+  ],
+  "origin": "seed：Thomas 本机会话实测",
+  "created": "2026-12-09",
+  "updated": "2026-12-09"
+}

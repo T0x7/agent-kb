@@ -1,0 +1,63 @@
+{
+  "id": "a40i-box-adb-tcp-5555",
+  "title": "全志 A40i 电视盒子（AOSP 7.1.1 eng）开启 adb over TCP 5555 并开机自启",
+  "kind": "solution",
+  "problem": "拿到一台 A40i/sun8iw11p1 盒子，不知道怎么开 adb 调试；没有文档、没有厂商支持页面。",
+  "env": {
+    "device": "tv-box",
+    "soc": "sun8iw11p1",
+    "board": "a40-p1",
+    "os": "android-7.1.1",
+    "build": "eng/test-keys"
+  },
+  "steps": [
+    {
+      "do": "先确认构建类型：eng/userdebug + ro.secure=0 时 adbd 本身就以 root 跑，不需要 su",
+      "cmd": "adb shell 'getprop ro.debuggable; getprop ro.secure; getprop ro.build.type'",
+      "expect": "1 / 0 / eng"
+    },
+    {
+      "do": "开 5555 监听（setprop 关机即失效，只是第一步）",
+      "cmd": "adb shell 'setprop service.adb.tcp.port 5555; stop adbd; start adbd'"
+    },
+    {
+      "do": "把开机自启写成 init service 放进 /system/etc/init/adb-tcp.rc（Android 7.x 会解析该目录），文件权限 644",
+      "expect": "重启后 getprop init.svc.adb-tcp 返回 running",
+      "note": "rc 的具体写法见 android-dev-node-perm-reset-on-boot 那条里的同款模板，那份是实测过的"
+    }
+  ],
+  "verify": {
+    "cmd": "adb connect <IP>:5555 && adb shell id",
+    "expect": "uid=0(root) gid=0(root)"
+  },
+  "tried_failed": [
+    {
+      "what": "用 SuperSU 的 su 提权来开 adb",
+      "result": "su 无 setuid 位，daemonsu 2018 年已停更；eng 构建根本不需要 su"
+    }
+  ],
+  "evidence": [
+    "监听面只有 5037(本地) + 5555(自己开的)，无厂商远程后门",
+    "实测 adb shell id 为 uid=0"
+  ],
+  "risk": "low",
+  "warn": "开 5555 后同网段任何人都能 root 操作这台设备，只在可信网络里开。",
+  "tags": [
+    "adb",
+    "android",
+    "tv-box",
+    "全志",
+    "root"
+  ],
+  "verifications": [
+    {
+      "result": "worked",
+      "date": "2026-11-17",
+      "by": "thomas",
+      "note": "本机实测，盒子 MAC <MAC>"
+    }
+  ],
+  "origin": "seed：Thomas 本机会话实测",
+  "created": "2026-12-09",
+  "updated": "2026-12-09"
+}

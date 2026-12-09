@@ -1,0 +1,55 @@
+{
+  "id": "comfyui-restart-after-docker-exit",
+  "title": "退出 Docker 后必须重启 ComfyUI：否则 MPS 分配碎片导致换页，小分辨率反而更慢",
+  "kind": "solution",
+  "problem": "推理慢到 176 秒/步，怀疑是算力不够或该降分辨率；真因是旧 ComfyUI 实例的 MPS 分配碎片导致换页。",
+  "env": {
+    "device": "mac",
+    "chip": "apple-silicon",
+    "backend": "mps",
+    "app": "comfyui",
+    "mem": "64G"
+  },
+  "steps": [
+    {
+      "do": "完整重启 ComfyUI 进程（不是只重跑工作流，也不是只重启容器）",
+      "expect": "MPS 分配表清空"
+    },
+    {
+      "do": "重启后直接用 1024² 跑，不要为「快」降分辨率",
+      "expect": "单步耗时从 176s 降到约 49s"
+    }
+  ],
+  "verify": {
+    "cmd": "同一工作流 1024² 跑一次，计时单步",
+    "expect": "单步 < 60s（换页态会 > 150s）"
+  },
+  "tried_failed": [
+    {
+      "what": "降到 512² 求快",
+      "result": "换页态下 512² 反而 176s/步；重启后 1024² 只要 49s/步"
+    }
+  ],
+  "evidence": [
+    "真正的瓶颈是内存挤爆后的换页，不是算力"
+  ],
+  "risk": "none",
+  "tags": [
+    "comfyui",
+    "mps",
+    "性能",
+    "换页",
+    "apple-silicon"
+  ],
+  "verifications": [
+    {
+      "result": "worked",
+      "date": "2026-11-13",
+      "by": "thomas",
+      "note": "1024² 比 512² 快 3.6 倍"
+    }
+  ],
+  "origin": "seed：Thomas 本机会话实测",
+  "created": "2026-12-09",
+  "updated": "2026-12-09"
+}

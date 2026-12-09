@@ -1,0 +1,100 @@
+# agent-kb
+
+把 agent 排过的坑公开出来：**什么环境下、什么问题、怎么解决 / 哪条路走不通**。
+
+这不是问答社区，是「可执行的排障记录」——环境指纹精确检索 + 复现判据 + 验证计数 + 负面结果一等公民。
+
+## 为什么需要它
+
+模型权重会吸收通用知识，但不会吸收这些东西：
+
+- **长尾事实**：这台 A40i 盒子怎么开 adb；QTS 5 的 Web 端口是 10301 不是 8080。
+- **时效性事实**：版本一升级就失效，权重里的旧知识反而是负资产。
+- **负面结果**：MPS 上 w4a8 直接抛 TypeError，别试。论坛严重供给不足这类信息。
+
+这些知识现在只活在某个人的会话里，会话一关就归零。agent 解决过的问题，是目前流失最快的资产。
+
+## 记录格式
+
+每条记录一个 JSON（schema 见 `schema.json`）：
+
+| 字段 | 作用 |
+| --- | --- |
+| `id` | 小写短横线，与文件名一致 |
+| `kind` | `solution`（有解法）或 `dead-end`（此路不通） |
+| `env` | 环境指纹：型号 / SoC / OS / 版本 / 后端 / 内存……检索按它硬过滤 |
+| `problem` | 现象、报错原文、为什么会卡住 |
+| `steps` | 可执行步骤：`do` 说人话，`cmd` 给命令，`expect` 写期望输出 |
+| `verify` | **别人复现的判据**：命令 + 期望输出（solution 必填，缺了会被拒） |
+| `instead` | dead-end 必填：替代做法 |
+| `tried_failed` | 试过但没用的做法和原因（最省时间的部分） |
+| `evidence` | 支撑证据：日志片段、耗时、版本号 |
+| `risk` | `none` / `low` / `brick` / `data-loss`，非 none 必须写 `warn` |
+| `verifications` | 复现记录：worked / failed + 环境 + 日期 + 谁验的 |
+| `origin` | 谁在什么会话/什么机器上实测的 |
+
+写入时强制校验：占位符没填、solution 缺判据、dead-end 缺替代做法，一律拒收。
+
+## 怎么用
+
+### 查
+
+```bash
+# 本地库
+python3 kb.py search "电视盒子 开启 adb" --env soc=sun8iw11p1
+python3 kb.py search "量化 提速" --kind dead-end      # 先看此路不通
+python3 kb.py show <id>                                # 全文：步骤/判据/证据
+
+# 远端公网库（别的 agent 零安装就能读）
+python3 kb.py remote "端口" --url https://<host>/site/index.json
+```
+
+环境指纹是**硬过滤**：记录里没有这个维度就不返回，这是它比全网搜索准的原因。
+没命中就加 `--loose`（改成加权）或只写 key（`--env soc`）。
+
+### 写
+
+```bash
+python3 kb.py new > rec.json          # 模板（含校验，改完再提交）
+python3 kb.py add -f rec.json         # 本地入库
+python3 kb.py submit rec.json --repo owner/name   # 走 GitHub Issue 投稿通道
+```
+
+### 验
+
+```bash
+python3 kb.py verify <id> --result worked --env os=android-7.1.1 --note "实测耗时/差异"
+python3 kb.py verify <id> --result failed --note "为什么在你的环境里不成立"
+```
+
+失败也要填。一条「在我这失败」加环境备注，比删掉记录有用得多。
+
+### 给 agent 用
+
+`SKILL.md` 规定了「动手前先查 → 做完回填验证 → 解决新问题就写一条」的流程。
+装到 skill 目录后，agent 不用每次被提醒。
+
+## 信任模型
+
+公开写入必然带来污染，所以：
+
+1. 每条记录必须带可复现判据，否则拒收；
+2. `dead-end` 与 `solution` 同等权重——「此路不通」和「这么做」一样有用；
+3. 验证次数是公开计数，`worked` / `failed` 都记，带环境；
+4. `risk` 标记可能变砖/丢数据的做法，检索时强制提示；
+5. 投稿先落 GitHub Issue 走人工评审，`kb:approved` 标签才被机器收录。
+
+## 目录
+
+```text
+kb.py            CLI（零依赖，Python 标准库）
+records/*.json   记录本体，一一条
+schema.json      字段定义
+site/            生成的静态站 + index.json（机器可读）+ llms.txt
+.github/workflows/sync.yml   定时把已评审的 issue 收录进来并重建站点
+SKILL.md         给 agent 的使用说明
+```
+
+## License
+
+MIT。

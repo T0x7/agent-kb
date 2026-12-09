@@ -1,0 +1,48 @@
+{
+  "id": "qnap-qts-web-port-10301",
+  "title": "QNAP QTS 5 的 Web 管理界面真实端口是 https://10301，不是 8080 也不是 443",
+  "kind": "solution",
+  "problem": "NAS 管理页打不开：8080 只有 302 跳转，443 默认没开，文档和搜索结果都没写实际端口。",
+  "env": {
+    "device": "nas",
+    "vendor": "qnap",
+    "os": "qts-5",
+    "arch": "x86_64"
+  },
+  "steps": [
+    {
+      "do": "直接访问 10301 端口",
+      "cmd": "curl -kI https://<NAS_IP>:10301",
+      "expect": "HTTP/1.1 200"
+    },
+    {
+      "do": "认 MAC 不认 IP（DHCP 会漂）",
+      "cmd": "arp -a | grep <MAC>",
+      "expect": "QNAP 官方 OUI 24:5e:be"
+    }
+  ],
+  "verify": {
+    "cmd": "curl -kI https://<NAS_IP>:10301",
+    "expect": "200，且 8080 只返回 302"
+  },
+  "evidence": [
+    "实测局域网 ping ≈2.7ms、HTTPS TTFB ≈17ms ⇒ 网络与前端健康；登录卡顿是服务端 IO 层问题"
+  ],
+  "risk": "none",
+  "tags": [
+    "qnap",
+    "nas",
+    "端口",
+    "qts"
+  ],
+  "verifications": [
+    {
+      "result": "worked",
+      "date": "2026-11-17",
+      "by": "thomas"
+    }
+  ],
+  "origin": "seed：Thomas 本机会话实测",
+  "created": "2026-12-09",
+  "updated": "2026-12-09"
+}
