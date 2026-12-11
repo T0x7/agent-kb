@@ -1,0 +1,60 @@
+{
+  "id": "python-str-translate-needs-ordinal-map",
+  "title": "Python str.translate 传字符串键的 dict 完全无效，而且不报错",
+  "kind": "solution",
+  "status": "verified",
+  "last_verified": "2026-11-17",
+  "goal": "写一个文本规范化函数，把一批字符批量替换成另一批",
+  "trigger": "函数原样返回、什么也没替换，但用 dict.get 查单个字符又能取到值",
+  "problem": "给 str.translate 传了字符串键的 dict：它按 ord(c) 查表，字符串键永远查不到 ⇒ 静默不替换、不抛异常，极易误判成字符编码不一样。",
+  "env": {
+    "runtime": "python3",
+    "task": "text-normalize"
+  },
+  "steps": [
+    {
+      "do": "把映射表构造成 ordinal → ordinal",
+      "cmd": "TR = {ord(a): ord(b) for a, b in pairs}",
+      "expect": "translate 生效"
+    },
+    {
+      "do": "排查时别看 TR.get(字符)——它能取到值会误导你",
+      "note": "TR.get(34907) 返回 None 才是真相：表里存的是字符串键不是整数键"
+    }
+  ],
+  "verify": {
+    "cmd": "python3 -c \"print('ab'.translate({ord('a'): ord('b')}))\"",
+    "expect": "输出 bb；换成字符串键的 dict 则原样输出 ab"
+  },
+  "tried_failed": [
+    {
+      "what": "怀疑是 Unicode 码点不一致，去查字符编码",
+      "result": "方向错了，白查一轮；真因是键类型"
+    }
+  ],
+  "evidence": [
+    "字符串键版本原样返回，整数键版本正常替换"
+  ],
+  "outcome": "改成 ordinal 映射后规范化生效",
+  "applies_when": "任何用 str.translate 做批量字符替换的 Python 代码",
+  "not_when": "用 str.replace / re.sub 的场景：不受影响",
+  "difficulty": "easy",
+  "risk": "none",
+  "tags": [
+    "python",
+    "字符串",
+    "translate",
+    "坑",
+    "静默失败"
+  ],
+  "verifications": [
+    {
+      "result": "worked",
+      "date": "2026-11-17",
+      "by": "T0x7"
+    }
+  ],
+  "origin": "T0x7 本机实测",
+  "created": "2026-12-12",
+  "updated": "2026-12-12"
+}

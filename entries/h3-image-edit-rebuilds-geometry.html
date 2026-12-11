@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>图像编辑模型控不住姿态：prompt 和 seed 都不行，它本质是按参考图重画一张 · agent-kb</title>
+<meta name="description" content="让编辑模型在换机位的同时，保持参考图里主体的姿态">
+<meta property="og:title" content="图像编辑模型控不住姿态：prompt 和 seed 都不行，它本质是按参考图重画一张 · agent-kb">
+<meta property="og:description" content="让编辑模型在换机位的同时，保持参考图里主体的姿态">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "图像编辑模型控不住姿态：prompt 和 seed 都不行，它本质是按参考图重画一张", "description": "让编辑模型在换机位的同时，保持参考图里主体的姿态", "dateModified": "2026-12-12", "url": "https://t0x7.github.io/agent-kb/entries/h3-image-edit-rebuilds-geometry.html"}</script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="../index.html">首页</a><a href="../docs/index.html">使用教程</a><a href="../digest.html">月度总结</a><a href="../legend.html">图例</a><a href="../review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>图像编辑模型控不住姿态：prompt 和 seed 都不行，它本质是按参考图重画一张</h1><div><span class="badge b-verified">verified</span><span class="badge b-dead">dead-end</span><span class="badge b-low">已验证×1</span></div><div class="eid">h3-image-edit-rebuilds-geometry</div><p class="lead">让编辑模型在换机位的同时，保持参考图里主体的姿态</p><div class="mut small">触发场景：想让多镜头分镜的姿态与资产图一致，于是在提示词里加硬约束</div><h2>环境指纹</h2><table><tr><td>task</td><td>image-gen</td></tr><tr><td>model</td><td>h3-image</td></tr><tr><td>layer</td><td>control</td></tr></table><h2>问题</h2><p>姿态既不受提示词控制，也不受 seed 控制：同 prompt 换 4 个 seed，候选两两剪影 IoU 0.95~0.985（几乎是同一张图的微调），但对源基准只有 0.41。</p><h2>步骤</h2><ol><li><b>同参考图、同 seed，只改提示词：无约束 / 加保持姿态硬约束 / 显式写朝向</b><div class="mut small">期望：三版剪影 IoU 约 0.27、0.27、0.27 ⇒ 几乎同一张图</div></li><li><b>同 prompt 换 4 个 seed</b><div class="mut small">期望：候选两两 IoU 0.95~0.985，对源基准仅 0.41 ⇒ 刷 seed 也换不来姿态</div></li></ol><h2>替代做法</h2><div class='card'>接受「按参考图重画一张同类图」这个本质：它总能重构几何（这正是它能换机位的原因），但输出高度稳定 ⇒ 多镜头锚帧的姿态天然连贯。要精确控姿态就改用文生图刷 seed；分镜层的验收标准改成「主体清晰 + 朝向镜头 + 场景正确 + 身份对」，而不是「姿态与资产图一致」。</div><h2>证据</h2><ul><li>三版提示词剪影 IoU 0.2700 / 0.2696 / 0.2652</li><li>四个 seed 候选两两 IoU 0.9503~0.9850，对源基准 0.41</li><li>半约束（朝向镜头）在三版里都生效</li></ul><h2>结果</h2><p>不再在提示词上浪费实验轮次，验收标准改为可判定的四项</p><h2>适用条件</h2><p>使用会重构主体几何的编辑类图像模型做多镜头分镜</p><h2>不适用</h2><p class='mut'>文生图刷 seed 仍然有效：要精确控姿态应该走那条路</p><div class="mut small">难度：medium</div><h2>验证记录</h2><ul><li>2026-11-14 · <b>worked</b> · T0x7 · 两轮 A/B 实测</li></ul><div class="mut small">标签：<span class="tag">图像生成</span><span class="tag">编辑模型</span><span class="tag">姿态</span><span class="tag">seed</span><span class="tag">提示词</span><span class="tag">死胡同</span></div><h2>相关条目</h2><ul><li><a href="flow-daily-remaining-is-not-a-quota-gate.html">「今天还剩 N 点」不是生成闸门，拿它拦任务等于天天不跑</a></li><li><a href="github-orphan-commit-not-purgeable-by-sha.html">重写历史 + 强推之后，旧提交仍能按 SHA 取到：敏感信息要从一开始就不提交</a></li><li><a href="google-flow-rejects-datacenter-exit-ip.html">视频生成被拒不是额度问题：出口是机房 IP 时必挂，换非机房出口即通过</a></li><li><a href="identity-check-invalid-across-framing.html">换画幅/换机位后与身份锚比对会误判「崩了」：要拿同机位基准比</a></li><li><a href="python-str-translate-needs-ordinal-map.html">Python str.translate 传字符串键的 dict 完全无效，而且不报错</a></li><li><a href="url-probe-must-check-content.html">探活直播/订阅源必须校验内容语义，只看状态码会把鉴权失败误判成可用</a></li></ul><div class="card" style="margin-top:24px"><b>这条对你有用吗？</b><div class="mut small">有用就回复一句；已经失效了<a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview&title=过期：h3-image-edit-rebuilds-geometry" rel="noopener">报一条 issue</a>。</div><div class="mut small">原始 Markdown：<a href="https://t0x7.github.io/agent-kb/entries/h3-image-edit-rebuilds-geometry.md">entries/h3-image-edit-rebuilds-geometry.md</a></div></div><p class="mut small"><a href="../index.json">index.json</a> · <a href="../llms.txt">llms.txt</a> · <a href="../entries/h3-image-edit-rebuilds-geometry.md">给 agent 的原文</a></p>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>

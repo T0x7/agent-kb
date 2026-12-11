@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全志 A40i（sun8iw11p1）装不了 Armbian：设备库零命中 + 主线内核没有 DTS · agent-kb</title>
+<meta name="description" content="把这台 32 位 A40i 盒子换成干净的 Linux 系统，并且保留能 adb 调试的能力">
+<meta property="og:title" content="全志 A40i（sun8iw11p1）装不了 Armbian：设备库零命中 + 主线内核没有 DTS · agent-kb">
+<meta property="og:description" content="把这台 32 位 A40i 盒子换成干净的 Linux 系统，并且保留能 adb 调试的能力">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "全志 A40i（sun8iw11p1）装不了 Armbian：设备库零命中 + 主线内核没有 DTS", "description": "把这台 32 位 A40i 盒子换成干净的 Linux 系统，并且保留能 adb 调试的能力", "dateModified": "2026-12-12", "url": "https://t0x7.github.io/agent-kb/entries/armbian-not-available-for-a40i.html"}</script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="../index.html">首页</a><a href="../docs/index.html">使用教程</a><a href="../digest.html">月度总结</a><a href="../legend.html">图例</a><a href="../review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>全志 A40i（sun8iw11p1）装不了 Armbian：设备库零命中 + 主线内核没有 DTS</h1><div><span class="badge b-verified">verified</span><span class="badge b-dead">dead-end</span><span class="badge b-low">已验证×1</span><span class="badge b-risk">risk=brick</span></div><div class="eid">armbian-not-available-for-a40i</div><div class="banner b-bad">⚠ 整包刷写有变砖风险；先试 SD 卡启动这种零风险方式。</div><p class="lead">把这台 32 位 A40i 盒子换成干净的 Linux 系统，并且保留能 adb 调试的能力</p><div class="mut small">触发场景：设备跑着 2017 年补丁级别的厂商 Android，想换成开源系统</div><h2>环境指纹</h2><table><tr><td>device</td><td>tv-box</td></tr><tr><td>soc</td><td>sun8iw11p1</td></tr><tr><td>os</td><td>armbian</td></tr><tr><td>task</td><td>os-install</td></tr></table><h2>问题</h2><p>想装 Armbian：ophub 的 Armbian 设备库里 a40 零命中（全志线只有 h6/h618 这类 64 位 SoC），主线内核也没有 sun8iw11p1 的设备树 ⇒ 根本没有可用的 Armbian 镜像。</p><h2>步骤</h2><ol><li><b>在 Armbian 设备库里按 SoC 搜 a40 / sun8iw11p1</b><div class="mut small">期望：0 命中</div></li><li><b>查主线内核有没有该 SoC 的 DTS</b><div class="mut small">期望：没有 ⇒ 无主线支持</div></li><li><b>确认三条硬约束：32 位 A7 + Mali400 + 1GB 内存 + eMMC，bootloader 是 U-Boot 2014.07 且只能走 PhoenixSuit / PhoenixCard</b><div class="mut small">注：同平台贴牌盒的识别点是板级 ID a40-p1 + exdroid</div></li></ol><h2>替代做法</h2><div class='card'>用同平台厂商开源的 AOSP 7.1.1 源码自编（device/softwinner/a40-p1 板级现成），删掉预装源码路径即可得到干净系统；风险最低的做法是只换 system 分区。想保留 adb 能力就必须留在 Android 系——Linux 没有 adbd。</div><h2>证据</h2><ul><li>ophub Armbian 设备库全文检索 a40 零命中</li><li>主线内核无 sun8iw11p1 设备树</li></ul><h2>结果</h2><p>放弃 Armbian 方向，改走同平台 AOSP 源码自编，省掉一整轮无效刷机尝试</p><h2>适用条件</h2><p>非主线内核支持的老旧全志 32 位 SoC 盒子</p><h2>不适用</h2><p class='mut'>h6 / h618 这类主线已支持的 64 位全志 SoC：那条路 Armbian 是能走的</p><div class="mut small">难度：hard</div><h2>验证记录</h2><ul><li>2026-11-17 · <b>worked</b> · T0x7 · 结论经检索与内核源码核对</li></ul><div class="mut small">标签：<span class="tag">armbian</span><span class="tag">全志</span><span class="tag">a40i</span><span class="tag">刷机</span><span class="tag">内核</span><span class="tag">死胡同</span></div><h2>相关条目</h2><ul><li><a href="a40i-box-adb-tcp-5555.html">全志 A40i 电视盒子（AOSP 7.1.1 eng）开启 adb over TCP 5555 并开机自启</a></li><li><a href="adb-input-swipe-actually-works.html">adb shell input swipe 在电视盒子上是有效的——「滑动无效」是误判</a></li><li><a href="android-adbd-runs-root-no-su.html">Android eng 构建下 adbd 本身就以 root 跑，不需要 su 提权</a></li><li><a href="android-dev-node-perm-reset-on-boot.html">Android 设备节点权限重启后被重置：改权限要靠 init service，不能只 chmod</a></li><li><a href="apk-trim-arm64-then-resign.html">32 位机装不上大 APK：删掉 arm64 库、zipalign、用 debug keystore 重签</a></li><li><a href="tv-app-select-by-leanback-and-abi.html">选电视版 App 只看两个 aapt 字段：leanback 启动项 + armeabi-v7a</a></li></ul><div class="card" style="margin-top:24px"><b>这条对你有用吗？</b><div class="mut small">有用就回复一句；已经失效了<a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview&title=过期：armbian-not-available-for-a40i" rel="noopener">报一条 issue</a>。</div><div class="mut small">原始 Markdown：<a href="https://t0x7.github.io/agent-kb/entries/armbian-not-available-for-a40i.md">entries/armbian-not-available-for-a40i.md</a></div></div><p class="mut small"><a href="../index.json">index.json</a> · <a href="../llms.txt">llms.txt</a> · <a href="../entries/armbian-not-available-for-a40i.md">给 agent 的原文</a></p>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>

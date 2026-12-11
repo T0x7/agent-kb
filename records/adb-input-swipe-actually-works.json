@@ -1,0 +1,61 @@
+{
+  "id": "adb-input-swipe-actually-works",
+  "title": "adb shell input swipe 在电视盒子上是有效的——「滑动无效」是误判",
+  "kind": "solution",
+  "status": "verified",
+  "last_verified": "2026-11-17",
+  "goal": "在盒子上自动化操作 App 的引导页，滑到最后一页再点「开始使用」",
+  "trigger": "旧笔记写着「input swipe 无效」，于是绕远路改用 uiautomator 点坐标",
+  "problem": "旧结论说 adb 的 input swipe 在这台盒子上不起作用，实际重测是有效的；被这条错误结论白白多花了一轮。",
+  "env": {
+    "device": "tv-box",
+    "os": "android-7.1.1",
+    "task": "adb"
+  },
+  "steps": [
+    {
+      "do": "直接发滑动事件",
+      "cmd": "adb shell input swipe 300 800 900 800 300",
+      "expect": "界面发生横向滑动"
+    },
+    {
+      "do": "引导页更稳的做法是用 uiautomator 找末页的按钮再点坐标",
+      "note": "滑动有效不等于每次都能滑到目标页，按钮坐标点按更确定"
+    }
+  ],
+  "verify": {
+    "cmd": "adb shell input swipe 300 800 900 800 300 之后截图对比",
+    "expect": "截图内容发生变化 ⇒ 滑动生效"
+  },
+  "tried_failed": [
+    {
+      "what": "相信旧笔记里的「input swipe 无效」，直接放弃这条路径",
+      "result": "多花一轮改用别的方案；实测该结论是错的"
+    }
+  ],
+  "evidence": [
+    "重测滑动生效，旧结论被推翻"
+  ],
+  "outcome": "滑动命令确认可用，自动化脚本少绕一段",
+  "applies_when": "Android 设备上的界面自动化",
+  "not_when": "滑动被顶层 ViewPager 吃掉、且没有可点按钮的场景：这时滑动确实无效，要改找可点元素",
+  "difficulty": "easy",
+  "risk": "none",
+  "tags": [
+    "adb",
+    "android",
+    "自动化",
+    "input",
+    "误判"
+  ],
+  "verifications": [
+    {
+      "result": "worked",
+      "date": "2026-11-17",
+      "by": "T0x7"
+    }
+  ],
+  "origin": "T0x7 本机实测（推翻旧结论）",
+  "created": "2026-12-12",
+  "updated": "2026-12-12"
+}

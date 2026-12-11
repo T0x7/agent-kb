@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Android eng 构建下 adbd 本身就以 root 跑，不需要 su 提权 · agent-kb</title>
+<meta name="description" content="在一台陌生的 Android 盒子上拿到 root shell，用来装应用、看系统内部状态、做安全审计">
+<meta property="og:title" content="Android eng 构建下 adbd 本身就以 root 跑，不需要 su 提权 · agent-kb">
+<meta property="og:description" content="在一台陌生的 Android 盒子上拿到 root shell，用来装应用、看系统内部状态、做安全审计">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Android eng 构建下 adbd 本身就以 root 跑，不需要 su 提权", "description": "在一台陌生的 Android 盒子上拿到 root shell，用来装应用、看系统内部状态、做安全审计", "dateModified": "2026-12-12", "url": "https://t0x7.github.io/agent-kb/entries/android-adbd-runs-root-no-su.html"}</script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="../index.html">首页</a><a href="../docs/index.html">使用教程</a><a href="../digest.html">月度总结</a><a href="../legend.html">图例</a><a href="../review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>Android eng 构建下 adbd 本身就以 root 跑，不需要 su 提权</h1><div><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span><span class="badge b-low">risk=low</span></div><div class="eid">android-adbd-runs-root-no-su</div><div class="banner b-bad">⚠ root shell 拿到后，任何能连上 adb 的人都是 root，只在可信网络里开调试。</div><p class="lead">在一台陌生的 Android 盒子上拿到 root shell，用来装应用、看系统内部状态、做安全审计</p><div class="mut small">触发场景：想当然地认为必须先装 su / SuperSU 才能提权，于是先去折腾提权工具</div><h2>环境指纹</h2><table><tr><td>device</td><td>tv-box</td></tr><tr><td>os</td><td>android-7.1.1</td></tr><tr><td>build</td><td>eng/test-keys</td></tr><tr><td>task</td><td>adb</td></tr></table><h2>问题</h2><p>以为 root 必须靠 su：实际这台设备的 su 没有 setuid 位、daemonsu 是 2018 年就停更的私有守护进程，通用提权路径根本走不通。</p><h2>步骤</h2><ol><li><b>先读三个属性判断构建类型，别急着找 su</b><pre>adb shell &#x27;getprop ro.debuggable; getprop ro.secure; getprop ro.build.type&#x27;</pre><div class="mut small">期望：1 / 0 / eng</div></li><li><b>直接看 adb shell 的身份</b><pre>adb shell id</pre><div class="mut small">期望：uid=0(root) gid=0(root)</div></li><li><b>自编固件时反而应该把 SuperSU 删掉（su / daemonsu / rootservice），系统更干净</b><div class="mut small">注：adbd 已经是 root，留着第三方提权组件只是多一个攻击面</div></li></ol><h2>复现判据</h2><div class='card'><pre>adb shell &#x27;getprop ro.secure; id&#x27;</pre><div class="mut small">期望：ro.secure=0 且 id 输出 uid=0(root)</div></div><h2>试过但失败</h2><ul><li><b>装 SuperSU 用 su 提权</b> → su 无 setuid 位，daemonsu 早已停更；eng 构建根本不需要它</li></ul><h2>证据</h2><ul><li>实测 adb shell id 为 uid=0(root)</li><li>系统里唯一 setuid 的可执行文件是 procmem，su 不在其列</li></ul><h2>结果</h2><p>零成本拿到 root shell，且不需要往系统里塞任何提权组件</p><h2>适用条件</h2><p>ro.debuggable=1 且 ro.secure=0 的 eng / userdebug 构建</p><h2>不适用</h2><p class='mut'>ro.secure=1 的量产固件：adbd 以 shell 身份跑，这条路不通，只能刷机</p><div class="mut small">难度：easy</div><h2>验证记录</h2><ul><li>2026-11-17 · <b>worked</b> · T0x7</li></ul><div class="mut small">标签：<span class="tag">adb</span><span class="tag">android</span><span class="tag">root</span><span class="tag">tv-box</span><span class="tag">提权</span></div><h2>相关条目</h2><ul><li><a href="a40i-box-adb-tcp-5555.html">全志 A40i 电视盒子（AOSP 7.1.1 eng）开启 adb over TCP 5555 并开机自启</a>（同设备同任务）</li><li><a href="adb-input-swipe-actually-works.html">adb shell input swipe 在电视盒子上是有效的——「滑动无效」是误判</a>（同设备同任务）</li><li><a href="android-dev-node-perm-reset-on-boot.html">Android 设备节点权限重启后被重置：改权限要靠 init service，不能只 chmod</a></li><li><a href="apk-trim-arm64-then-resign.html">32 位机装不上大 APK：删掉 arm64 库、zipalign、用 debug keystore 重签</a></li><li><a href="armbian-not-available-for-a40i.html">全志 A40i（sun8iw11p1）装不了 Armbian：设备库零命中 + 主线内核没有 DTS</a></li><li><a href="tv-app-select-by-leanback-and-abi.html">选电视版 App 只看两个 aapt 字段：leanback 启动项 + armeabi-v7a</a></li></ul><div class="card" style="margin-top:24px"><b>这条对你有用吗？</b><div class="mut small">有用就回复一句；已经失效了<a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview&title=过期：android-adbd-runs-root-no-su" rel="noopener">报一条 issue</a>。</div><div class="mut small">原始 Markdown：<a href="https://t0x7.github.io/agent-kb/entries/android-adbd-runs-root-no-su.md">entries/android-adbd-runs-root-no-su.md</a></div></div><p class="mut small"><a href="../index.json">index.json</a> · <a href="../llms.txt">llms.txt</a> · <a href="../entries/android-adbd-runs-root-no-su.md">给 agent 的原文</a></p>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>

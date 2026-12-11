@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>32 位机装不上大 APK：删掉 arm64 库、zipalign、用 debug keystore 重签 · agent-kb</title>
+<meta name="description" content="在只有 1GB 内存、32 位的盒子上装一个体积很大的 App">
+<meta property="og:title" content="32 位机装不上大 APK：删掉 arm64 库、zipalign、用 debug keystore 重签 · agent-kb">
+<meta property="og:description" content="在只有 1GB 内存、32 位的盒子上装一个体积很大的 App">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "32 位机装不上大 APK：删掉 arm64 库、zipalign、用 debug keystore 重签", "description": "在只有 1GB 内存、32 位的盒子上装一个体积很大的 App", "dateModified": "2026-12-12", "url": "https://t0x7.github.io/agent-kb/entries/apk-trim-arm64-then-resign.html"}</script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="../index.html">首页</a><a href="../docs/index.html">使用教程</a><a href="../digest.html">月度总结</a><a href="../legend.html">图例</a><a href="../review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>32 位机装不上大 APK：删掉 arm64 库、zipalign、用 debug keystore 重签</h1><div><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span><span class="badge b-low">risk=low</span></div><div class="eid">apk-trim-arm64-then-resign</div><div class="banner b-bad">⚠ 重签会改变签名指纹，已安装的同包名应用需要先卸载。</div><p class="lead">在只有 1GB 内存、32 位的盒子上装一个体积很大的 App</p><div class="mut small">触发场景：目标 APK 同时含 v7a 与 arm64 两套库，体积翻倍且装不上</div><h2>环境指纹</h2><table><tr><td>device</td><td>tv-box</td></tr><tr><td>os</td><td>android-7.1.1</td></tr><tr><td>abi</td><td>armeabi-v7a</td></tr><tr><td>task</td><td>app-install</td></tr></table><h2>问题</h2><p>APK 里塞了 arm64 的 so 库，32 位设备用不上却占体积；直接删文件会让签名失效，安装报解析错误。</p><h2>步骤</h2><ol><li><b>从包里删掉 arm64 目录</b><pre>zip -d &lt;apk&gt; &#x27;lib/arm64-v8a/*&#x27;</pre><div class="mut small">期望：包体积明显下降</div></li><li><b>对齐</b><pre>zipalign -p 4 in.apk out.apk</pre></li><li><b>用 debug keystore 重新签名</b><pre>apksigner sign --ks debug.keystore out.apk</pre><div class="mut small">期望：v1 / v2 / v3 签名均通过</div></li></ol><h2>复现判据</h2><div class='card'><pre>aapt dump badging out.apk | grep native-code &amp;&amp; apksigner verify --print-certs out.apk</pre><div class="mut small">期望：native-code 只剩 armeabi-v7a，且签名校验通过</div></div><h2>试过但失败</h2><ul><li><b>对某个 783MB 的 Unity 包做同样裁剪（降到 185MB）</b> → 仍然装不上 ⇒ 该包本身不适配，裁剪法救不了，只能换 App</li></ul><h2>证据</h2><ul><li>裁剪 + 重签后 v1/v2/v3 签名全部通过</li><li>但裁剪不是万能：某 Unity 包裁到 185MB 依旧安装失败</li></ul><h2>结果</h2><p>多数双架构包裁剪后可正常安装；不适配的包能靠这一步快速排除</p><h2>适用条件</h2><p>同时含 v7a 与 arm64 库、且设备是 32 位的安装场景</p><h2>不适用</h2><p class='mut'>包本身为 64 位独占、或依赖 arm64 库的业务逻辑：裁剪后必然崩</p><div class="mut small">难度：medium</div><h2>验证记录</h2><ul><li>2026-11-17 · <b>worked</b> · T0x7</li></ul><div class="mut small">标签：<span class="tag">apk</span><span class="tag">android</span><span class="tag">zipalign</span><span class="tag">apksigner</span><span class="tag">tv-box</span><span class="tag">裁剪</span></div><h2>相关条目</h2><ul><li><a href="a40i-box-adb-tcp-5555.html">全志 A40i 电视盒子（AOSP 7.1.1 eng）开启 adb over TCP 5555 并开机自启</a></li><li><a href="adb-input-swipe-actually-works.html">adb shell input swipe 在电视盒子上是有效的——「滑动无效」是误判</a></li><li><a href="android-adbd-runs-root-no-su.html">Android eng 构建下 adbd 本身就以 root 跑，不需要 su 提权</a></li><li><a href="android-dev-node-perm-reset-on-boot.html">Android 设备节点权限重启后被重置：改权限要靠 init service，不能只 chmod</a></li><li><a href="armbian-not-available-for-a40i.html">全志 A40i（sun8iw11p1）装不了 Armbian：设备库零命中 + 主线内核没有 DTS</a></li><li><a href="tv-app-select-by-leanback-and-abi.html">选电视版 App 只看两个 aapt 字段：leanback 启动项 + armeabi-v7a</a>（同设备同任务）</li></ul><div class="card" style="margin-top:24px"><b>这条对你有用吗？</b><div class="mut small">有用就回复一句；已经失效了<a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview&title=过期：apk-trim-arm64-then-resign" rel="noopener">报一条 issue</a>。</div><div class="mut small">原始 Markdown：<a href="https://t0x7.github.io/agent-kb/entries/apk-trim-arm64-then-resign.md">entries/apk-trim-arm64-then-resign.md</a></div></div><p class="mut small"><a href="../index.json">index.json</a> · <a href="../llms.txt">llms.txt</a> · <a href="../entries/apk-trim-arm64-then-resign.md">给 agent 的原文</a></p>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>

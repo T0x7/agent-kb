@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>选电视版 App 只看两个 aapt 字段：leanback 启动项 + armeabi-v7a · agent-kb</title>
+<meta name="description" content="给 32 位 Android 电视盒子找一个能用遥控器操作的直播/点播 App">
+<meta property="og:title" content="选电视版 App 只看两个 aapt 字段：leanback 启动项 + armeabi-v7a · agent-kb">
+<meta property="og:description" content="给 32 位 Android 电视盒子找一个能用遥控器操作的直播/点播 App">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "选电视版 App 只看两个 aapt 字段：leanback 启动项 + armeabi-v7a", "description": "给 32 位 Android 电视盒子找一个能用遥控器操作的直播/点播 App", "dateModified": "2026-12-12", "url": "https://t0x7.github.io/agent-kb/entries/tv-app-select-by-leanback-and-abi.html"}</script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="../index.html">首页</a><a href="../docs/index.html">使用教程</a><a href="../digest.html">月度总结</a><a href="../legend.html">图例</a><a href="../review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>选电视版 App 只看两个 aapt 字段：leanback 启动项 + armeabi-v7a</h1><div><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span></div><div class="eid">tv-app-select-by-leanback-and-abi</div><p class="lead">给 32 位 Android 电视盒子找一个能用遥控器操作的直播/点播 App</p><div class="mut small">触发场景：下载页写着「TV版」，装上却是手机界面，遥控器根本没法用</div><h2>环境指纹</h2><table><tr><td>device</td><td>tv-box</td></tr><tr><td>os</td><td>android-7.1.1</td></tr><tr><td>abi</td><td>armeabi-v7a</td></tr><tr><td>task</td><td>app-install</td></tr></table><h2>问题</h2><p>下载页标「TV版」完全不可信：同一名字的手机版没有 leanback 启动项，遥控器无法操作；纯 arm64 的包在 32 位机上直接装不上。</p><h2>步骤</h2><ol><li><b>解包后看有没有 leanback 启动项：有才是真 TV 版（10 尺 UI / 遥控器）</b><pre>aapt dump badging &lt;apk&gt; | grep -E &#x27;leanback-launchable-activity|launchable-activity&#x27;</pre><div class="mut small">期望：出现 leanback-launchable-activity 才是 TV 版；只有 launchable-activity 就是手机版硬塞</div></li><li><b>看 native-code：必须含 armeabi-v7a 或 armeabi</b><pre>aapt dump badging &lt;apk&gt; | grep native-code</pre><div class="mut small">期望：包含 armeabi-v7a；纯 arm64 装不上</div></li></ol><h2>复现判据</h2><div class='card'><pre>aapt dump badging &lt;apk&gt; | grep -E &#x27;leanback-launchable-activity|native-code&#x27;</pre><div class="mut small">期望：两个条件同时满足：既有 leanback 启动项，native-code 又含 armeabi-v7a</div></div><h2>试过但失败</h2><ul><li><b>按下载页标题里的「TV版」挑包</b> → 装上发现是手机版界面，遥控器不可用</li></ul><h2>证据</h2><ul><li>某视频 App 手机版无 leanback，官方 TV 版（另一个包名）才有</li><li>同一 App 的 v7a 与 arm64 分包可分别安装</li></ul><h2>结果</h2><p>按两个字段筛选后，一次装对，遥控器可正常操作</p><h2>适用条件</h2><p>给 Android 电视/盒子挑 App，尤其是 32 位老设备</p><h2>不适用</h2><p class='mut'>已确认包名的官方渠道包：直接装即可，不必再验</p><div class="mut small">难度：easy</div><h2>验证记录</h2><ul><li>2026-11-18 · <b>worked</b> · T0x7</li></ul><div class="mut small">标签：<span class="tag">android</span><span class="tag">tv-box</span><span class="tag">apk</span><span class="tag">aapt</span><span class="tag">leanback</span><span class="tag">abi</span></div><h2>相关条目</h2><ul><li><a href="a40i-box-adb-tcp-5555.html">全志 A40i 电视盒子（AOSP 7.1.1 eng）开启 adb over TCP 5555 并开机自启</a></li><li><a href="adb-input-swipe-actually-works.html">adb shell input swipe 在电视盒子上是有效的——「滑动无效」是误判</a></li><li><a href="android-adbd-runs-root-no-su.html">Android eng 构建下 adbd 本身就以 root 跑，不需要 su 提权</a></li><li><a href="android-dev-node-perm-reset-on-boot.html">Android 设备节点权限重启后被重置：改权限要靠 init service，不能只 chmod</a></li><li><a href="apk-trim-arm64-then-resign.html">32 位机装不上大 APK：删掉 arm64 库、zipalign、用 debug keystore 重签</a>（同设备同任务）</li><li><a href="armbian-not-available-for-a40i.html">全志 A40i（sun8iw11p1）装不了 Armbian：设备库零命中 + 主线内核没有 DTS</a></li></ul><div class="card" style="margin-top:24px"><b>这条对你有用吗？</b><div class="mut small">有用就回复一句；已经失效了<a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview&title=过期：tv-app-select-by-leanback-and-abi" rel="noopener">报一条 issue</a>。</div><div class="mut small">原始 Markdown：<a href="https://t0x7.github.io/agent-kb/entries/tv-app-select-by-leanback-and-abi.md">entries/tv-app-select-by-leanback-and-abi.md</a></div></div><p class="mut small"><a href="../index.json">index.json</a> · <a href="../llms.txt">llms.txt</a> · <a href="../entries/tv-app-select-by-leanback-and-abi.md">给 agent 的原文</a></p>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>

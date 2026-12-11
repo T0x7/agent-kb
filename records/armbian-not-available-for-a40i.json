@@ -1,0 +1,60 @@
+{
+  "id": "armbian-not-available-for-a40i",
+  "title": "全志 A40i（sun8iw11p1）装不了 Armbian：设备库零命中 + 主线内核没有 DTS",
+  "kind": "dead-end",
+  "status": "verified",
+  "last_verified": "2026-11-17",
+  "goal": "把这台 32 位 A40i 盒子换成干净的 Linux 系统，并且保留能 adb 调试的能力",
+  "trigger": "设备跑着 2017 年补丁级别的厂商 Android，想换成开源系统",
+  "problem": "想装 Armbian：ophub 的 Armbian 设备库里 a40 零命中（全志线只有 h6/h618 这类 64 位 SoC），主线内核也没有 sun8iw11p1 的设备树 ⇒ 根本没有可用的 Armbian 镜像。",
+  "env": {
+    "device": "tv-box",
+    "soc": "sun8iw11p1",
+    "os": "armbian",
+    "task": "os-install"
+  },
+  "steps": [
+    {
+      "do": "在 Armbian 设备库里按 SoC 搜 a40 / sun8iw11p1",
+      "expect": "0 命中"
+    },
+    {
+      "do": "查主线内核有没有该 SoC 的 DTS",
+      "expect": "没有 ⇒ 无主线支持"
+    },
+    {
+      "do": "确认三条硬约束：32 位 A7 + Mali400 + 1GB 内存 + eMMC，bootloader 是 U-Boot 2014.07 且只能走 PhoenixSuit / PhoenixCard",
+      "note": "同平台贴牌盒的识别点是板级 ID a40-p1 + exdroid"
+    }
+  ],
+  "instead": "用同平台厂商开源的 AOSP 7.1.1 源码自编（device/softwinner/a40-p1 板级现成），删掉预装源码路径即可得到干净系统；风险最低的做法是只换 system 分区。想保留 adb 能力就必须留在 Android 系——Linux 没有 adbd。",
+  "evidence": [
+    "ophub Armbian 设备库全文检索 a40 零命中",
+    "主线内核无 sun8iw11p1 设备树"
+  ],
+  "outcome": "放弃 Armbian 方向，改走同平台 AOSP 源码自编，省掉一整轮无效刷机尝试",
+  "applies_when": "非主线内核支持的老旧全志 32 位 SoC 盒子",
+  "not_when": "h6 / h618 这类主线已支持的 64 位全志 SoC：那条路 Armbian 是能走的",
+  "difficulty": "hard",
+  "risk": "brick",
+  "warn": "整包刷写有变砖风险；先试 SD 卡启动这种零风险方式。",
+  "tags": [
+    "armbian",
+    "全志",
+    "a40i",
+    "刷机",
+    "内核",
+    "死胡同"
+  ],
+  "verifications": [
+    {
+      "result": "worked",
+      "date": "2026-11-17",
+      "by": "T0x7",
+      "note": "结论经检索与内核源码核对"
+    }
+  ],
+  "origin": "T0x7 本机实测",
+  "created": "2026-12-12",
+  "updated": "2026-12-12"
+}

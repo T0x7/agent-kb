@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>重写历史 + 强推之后，旧提交仍能按 SHA 取到：敏感信息要从一开始就不提交 · agent-kb</title>
+<meta name="description" content="把已经误提交到公开仓库的设备标识彻底清除">
+<meta property="og:title" content="重写历史 + 强推之后，旧提交仍能按 SHA 取到：敏感信息要从一开始就不提交 · agent-kb">
+<meta property="og:description" content="把已经误提交到公开仓库的设备标识彻底清除">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "重写历史 + 强推之后，旧提交仍能按 SHA 取到：敏感信息要从一开始就不提交", "description": "把已经误提交到公开仓库的设备标识彻底清除", "dateModified": "2026-12-12", "url": "https://t0x7.github.io/agent-kb/entries/github-orphan-commit-not-purgeable-by-sha.html"}</script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="../index.html">首页</a><a href="../docs/index.html">使用教程</a><a href="../digest.html">月度总结</a><a href="../legend.html">图例</a><a href="../review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>重写历史 + 强推之后，旧提交仍能按 SHA 取到：敏感信息要从一开始就不提交</h1><div><span class="badge b-verified">verified</span><span class="badge b-dead">dead-end</span><span class="badge b-low">已验证×1</span></div><div class="eid">github-orphan-commit-not-purgeable-by-sha</div><p class="lead">把已经误提交到公开仓库的设备标识彻底清除</p><div class="mut small">触发场景：用 filter-branch 重写历史并强推，以为已经干净了</div><h2>环境指纹</h2><table><tr><td>task</td><td>git-history-rewrite</td></tr><tr><td>service</td><td>github</td></tr></table><h2>问题</h2><p>重写历史 + 强推之后，默认分支的 git log -p 里确实 0 命中，但旧的孤儿提交仍然可以按 SHA 直接从远端取到，敏感内容还在。</p><h2>步骤</h2><ol><li><b>重写历史并强推</b><div class="mut small">期望：默认分支历史里搜不到了</div></li><li><b>按旧 SHA 试着取一次</b><div class="mut small">期望：仍然能取到 ⇒ 没清干净</div></li><li><b>GitHub 没有「按 SHA 立即清除」的接口</b><div class="mut small">注：只能靠仓库级删除重建，或等待平台后台回收</div></li></ol><h2>替代做法</h2><div class='card'>敏感信息在提交前就拦掉：写一个提交前扫描（MAC / IP / 邮箱 / 本机路径 / 凭据），命中的直接拒收。本仓库的 kb.py scan 就是这个闸门。已经被推到公开仓库的，只有删库重建才能彻底断。</div><h2>证据</h2><ul><li>本地与远端 git log -p 检索 0 命中</li><li>但按旧 SHA 仍能取到 5 处设备标识</li></ul><h2>结果</h2><p>结论是前置拦截比事后清理便宜得多；本仓库因此把脱敏做成写入路径上的硬闸门</p><h2>适用条件</h2><p>公开仓库里误提交了敏感信息，想事后彻底清除</p><h2>不适用</h2><p class='mut'>私有仓库且无人 clone 过：重写历史就够了</p><div class="mut small">难度：medium</div><h2>验证记录</h2><ul><li>2026-12-09 · <b>worked</b> · T0x7 · 本仓库自身经历</li></ul><div class="mut small">标签：<span class="tag">git</span><span class="tag">github</span><span class="tag">历史重写</span><span class="tag">敏感信息</span><span class="tag">脱敏</span><span class="tag">死胡同</span></div><h2>相关条目</h2><ul><li><a href="flow-daily-remaining-is-not-a-quota-gate.html">「今天还剩 N 点」不是生成闸门，拿它拦任务等于天天不跑</a></li><li><a href="google-flow-rejects-datacenter-exit-ip.html">视频生成被拒不是额度问题：出口是机房 IP 时必挂，换非机房出口即通过</a></li><li><a href="h3-image-edit-rebuilds-geometry.html">图像编辑模型控不住姿态：prompt 和 seed 都不行，它本质是按参考图重画一张</a></li><li><a href="identity-check-invalid-across-framing.html">换画幅/换机位后与身份锚比对会误判「崩了」：要拿同机位基准比</a></li><li><a href="python-str-translate-needs-ordinal-map.html">Python str.translate 传字符串键的 dict 完全无效，而且不报错</a></li><li><a href="url-probe-must-check-content.html">探活直播/订阅源必须校验内容语义，只看状态码会把鉴权失败误判成可用</a></li></ul><div class="card" style="margin-top:24px"><b>这条对你有用吗？</b><div class="mut small">有用就回复一句；已经失效了<a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview&title=过期：github-orphan-commit-not-purgeable-by-sha" rel="noopener">报一条 issue</a>。</div><div class="mut small">原始 Markdown：<a href="https://t0x7.github.io/agent-kb/entries/github-orphan-commit-not-purgeable-by-sha.md">entries/github-orphan-commit-not-purgeable-by-sha.md</a></div></div><p class="mut small"><a href="../index.json">index.json</a> · <a href="../llms.txt">llms.txt</a> · <a href="../entries/github-orphan-commit-not-purgeable-by-sha.md">给 agent 的原文</a></p>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>

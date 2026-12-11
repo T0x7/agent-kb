@@ -1,0 +1,69 @@
+{
+  "id": "android-adbd-runs-root-no-su",
+  "title": "Android eng 构建下 adbd 本身就以 root 跑，不需要 su 提权",
+  "kind": "solution",
+  "status": "verified",
+  "last_verified": "2026-11-17",
+  "goal": "在一台陌生的 Android 盒子上拿到 root shell，用来装应用、看系统内部状态、做安全审计",
+  "trigger": "想当然地认为必须先装 su / SuperSU 才能提权，于是先去折腾提权工具",
+  "problem": "以为 root 必须靠 su：实际这台设备的 su 没有 setuid 位、daemonsu 是 2018 年就停更的私有守护进程，通用提权路径根本走不通。",
+  "env": {
+    "device": "tv-box",
+    "os": "android-7.1.1",
+    "build": "eng/test-keys",
+    "task": "adb"
+  },
+  "steps": [
+    {
+      "do": "先读三个属性判断构建类型，别急着找 su",
+      "cmd": "adb shell 'getprop ro.debuggable; getprop ro.secure; getprop ro.build.type'",
+      "expect": "1 / 0 / eng"
+    },
+    {
+      "do": "直接看 adb shell 的身份",
+      "cmd": "adb shell id",
+      "expect": "uid=0(root) gid=0(root)"
+    },
+    {
+      "do": "自编固件时反而应该把 SuperSU 删掉（su / daemonsu / rootservice），系统更干净",
+      "note": "adbd 已经是 root，留着第三方提权组件只是多一个攻击面"
+    }
+  ],
+  "verify": {
+    "cmd": "adb shell 'getprop ro.secure; id'",
+    "expect": "ro.secure=0 且 id 输出 uid=0(root)"
+  },
+  "tried_failed": [
+    {
+      "what": "装 SuperSU 用 su 提权",
+      "result": "su 无 setuid 位，daemonsu 早已停更；eng 构建根本不需要它"
+    }
+  ],
+  "evidence": [
+    "实测 adb shell id 为 uid=0(root)",
+    "系统里唯一 setuid 的可执行文件是 procmem，su 不在其列"
+  ],
+  "outcome": "零成本拿到 root shell，且不需要往系统里塞任何提权组件",
+  "applies_when": "ro.debuggable=1 且 ro.secure=0 的 eng / userdebug 构建",
+  "not_when": "ro.secure=1 的量产固件：adbd 以 shell 身份跑，这条路不通，只能刷机",
+  "difficulty": "easy",
+  "risk": "low",
+  "warn": "root shell 拿到后，任何能连上 adb 的人都是 root，只在可信网络里开调试。",
+  "tags": [
+    "adb",
+    "android",
+    "root",
+    "tv-box",
+    "提权"
+  ],
+  "verifications": [
+    {
+      "result": "worked",
+      "date": "2026-11-17",
+      "by": "T0x7"
+    }
+  ],
+  "origin": "T0x7 本机实测",
+  "created": "2026-12-12",
+  "updated": "2026-12-12"
+}

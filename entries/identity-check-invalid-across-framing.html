@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>换画幅/换机位后与身份锚比对会误判「崩了」：要拿同机位基准比 · agent-kb</title>
+<meta name="description" content="自动化验收生成图里主角的身份是否保持一致">
+<meta property="og:title" content="换画幅/换机位后与身份锚比对会误判「崩了」：要拿同机位基准比 · agent-kb">
+<meta property="og:description" content="自动化验收生成图里主角的身份是否保持一致">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "换画幅/换机位后与身份锚比对会误判「崩了」：要拿同机位基准比", "description": "自动化验收生成图里主角的身份是否保持一致", "dateModified": "2026-12-12", "url": "https://t0x7.github.io/agent-kb/entries/identity-check-invalid-across-framing.html"}</script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="../index.html">首页</a><a href="../docs/index.html">使用教程</a><a href="../digest.html">月度总结</a><a href="../legend.html">图例</a><a href="../review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>换画幅/换机位后与身份锚比对会误判「崩了」：要拿同机位基准比</h1><div><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span></div><div class="eid">identity-check-invalid-across-framing</div><p class="lead">自动化验收生成图里主角的身份是否保持一致</p><div class="mut small">触发场景：分镜图与身份锚的相似度只有 0.18，看着像崩了</div><h2>环境指纹</h2><table><tr><td>task</td><td>image-eval</td></tr><tr><td>layer</td><td>acceptance</td></tr></table><h2>问题</h2><p>拿「换过画幅/机位」的生成图去和身份锚比相似度，会得到很低的分数，误判成身份崩了；实际身份完全没问题，是判据失效。</p><h2>步骤</h2><ol><li><b>同时算两组相似度：vs 身份锚、vs 资产库里同机位的基准图</b><div class="mut small">期望：对同机位基准接近 1（如 0.9991），对身份锚明显偏低（如 0.1818）⇒ 判据失效，不是身份崩</div></li><li><b>换画幅/换机位的分镜图一律人眼核验，或只和同朝向基准比</b><div class="mut small">注：同朝向才可比</div></li><li><b>需要更稳的判据时，只取主体 bbox 再比色相，去掉场景污染</b></li></ol><h2>复现判据</h2><div class='card'><pre>对同一张生成图分别与身份锚、同机位基准计算相似度</pre><div class="mut small">期望：对同机位基准显著更高 ⇒ 说明身份没问题</div></div><h2>试过但失败</h2><ul><li><b>直接用身份锚的相似度阈值当验收闸门</b> → 把正常的换机位图判成身份崩，白查一轮</li></ul><h2>证据</h2><ul><li>实测对身份锚 0.1818，对同机位基准 0.9991</li></ul><h2>结果</h2><p>验收改为「同机位基准 + 人眼核验」，误判消失</p><h2>适用条件</h2><p>做生成图/分镜图的自动化身份验收</p><h2>不适用</h2><p class='mut'>同画幅同机位的直接复用场景：那时与身份锚直接比是有效的</p><div class="mut small">难度：easy</div><h2>验证记录</h2><ul><li>2026-11-13 · <b>worked</b> · T0x7</li></ul><div class="mut small">标签：<span class="tag">验收</span><span class="tag">判据</span><span class="tag">相似度</span><span class="tag">图像生成</span><span class="tag">误判</span></div><h2>相关条目</h2><ul><li><a href="flow-daily-remaining-is-not-a-quota-gate.html">「今天还剩 N 点」不是生成闸门，拿它拦任务等于天天不跑</a></li><li><a href="github-orphan-commit-not-purgeable-by-sha.html">重写历史 + 强推之后，旧提交仍能按 SHA 取到：敏感信息要从一开始就不提交</a></li><li><a href="google-flow-rejects-datacenter-exit-ip.html">视频生成被拒不是额度问题：出口是机房 IP 时必挂，换非机房出口即通过</a></li><li><a href="h3-image-edit-rebuilds-geometry.html">图像编辑模型控不住姿态：prompt 和 seed 都不行，它本质是按参考图重画一张</a></li><li><a href="python-str-translate-needs-ordinal-map.html">Python str.translate 传字符串键的 dict 完全无效，而且不报错</a></li><li><a href="url-probe-must-check-content.html">探活直播/订阅源必须校验内容语义，只看状态码会把鉴权失败误判成可用</a></li></ul><div class="card" style="margin-top:24px"><b>这条对你有用吗？</b><div class="mut small">有用就回复一句；已经失效了<a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview&title=过期：identity-check-invalid-across-framing" rel="noopener">报一条 issue</a>。</div><div class="mut small">原始 Markdown：<a href="https://t0x7.github.io/agent-kb/entries/identity-check-invalid-across-framing.md">entries/identity-check-invalid-across-framing.md</a></div></div><p class="mut small"><a href="../index.json">index.json</a> · <a href="../llms.txt">llms.txt</a> · <a href="../entries/identity-check-invalid-across-framing.md">给 agent 的原文</a></p>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>

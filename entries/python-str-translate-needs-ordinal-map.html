@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Python str.translate 传字符串键的 dict 完全无效，而且不报错 · agent-kb</title>
+<meta name="description" content="写一个文本规范化函数，把一批字符批量替换成另一批">
+<meta property="og:title" content="Python str.translate 传字符串键的 dict 完全无效，而且不报错 · agent-kb">
+<meta property="og:description" content="写一个文本规范化函数，把一批字符批量替换成另一批">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Python str.translate 传字符串键的 dict 完全无效，而且不报错", "description": "写一个文本规范化函数，把一批字符批量替换成另一批", "dateModified": "2026-12-12", "url": "https://t0x7.github.io/agent-kb/entries/python-str-translate-needs-ordinal-map.html"}</script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="../index.html">首页</a><a href="../docs/index.html">使用教程</a><a href="../digest.html">月度总结</a><a href="../legend.html">图例</a><a href="../review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>Python str.translate 传字符串键的 dict 完全无效，而且不报错</h1><div><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span></div><div class="eid">python-str-translate-needs-ordinal-map</div><p class="lead">写一个文本规范化函数，把一批字符批量替换成另一批</p><div class="mut small">触发场景：函数原样返回、什么也没替换，但用 dict.get 查单个字符又能取到值</div><h2>环境指纹</h2><table><tr><td>runtime</td><td>python3</td></tr><tr><td>task</td><td>text-normalize</td></tr></table><h2>问题</h2><p>给 str.translate 传了字符串键的 dict：它按 ord(c) 查表，字符串键永远查不到 ⇒ 静默不替换、不抛异常，极易误判成字符编码不一样。</p><h2>步骤</h2><ol><li><b>把映射表构造成 ordinal → ordinal</b><pre>TR = {ord(a): ord(b) for a, b in pairs}</pre><div class="mut small">期望：translate 生效</div></li><li><b>排查时别看 TR.get(字符)——它能取到值会误导你</b><div class="mut small">注：TR.get(34907) 返回 None 才是真相：表里存的是字符串键不是整数键</div></li></ol><h2>复现判据</h2><div class='card'><pre>python3 -c &quot;print(&#x27;ab&#x27;.translate({ord(&#x27;a&#x27;): ord(&#x27;b&#x27;)}))&quot;</pre><div class="mut small">期望：输出 bb；换成字符串键的 dict 则原样输出 ab</div></div><h2>试过但失败</h2><ul><li><b>怀疑是 Unicode 码点不一致，去查字符编码</b> → 方向错了，白查一轮；真因是键类型</li></ul><h2>证据</h2><ul><li>字符串键版本原样返回，整数键版本正常替换</li></ul><h2>结果</h2><p>改成 ordinal 映射后规范化生效</p><h2>适用条件</h2><p>任何用 str.translate 做批量字符替换的 Python 代码</p><h2>不适用</h2><p class='mut'>用 str.replace / re.sub 的场景：不受影响</p><div class="mut small">难度：easy</div><h2>验证记录</h2><ul><li>2026-11-17 · <b>worked</b> · T0x7</li></ul><div class="mut small">标签：<span class="tag">python</span><span class="tag">字符串</span><span class="tag">translate</span><span class="tag">坑</span><span class="tag">静默失败</span></div><h2>相关条目</h2><ul><li><a href="flow-daily-remaining-is-not-a-quota-gate.html">「今天还剩 N 点」不是生成闸门，拿它拦任务等于天天不跑</a></li><li><a href="github-orphan-commit-not-purgeable-by-sha.html">重写历史 + 强推之后，旧提交仍能按 SHA 取到：敏感信息要从一开始就不提交</a></li><li><a href="google-flow-rejects-datacenter-exit-ip.html">视频生成被拒不是额度问题：出口是机房 IP 时必挂，换非机房出口即通过</a></li><li><a href="h3-image-edit-rebuilds-geometry.html">图像编辑模型控不住姿态：prompt 和 seed 都不行，它本质是按参考图重画一张</a></li><li><a href="identity-check-invalid-across-framing.html">换画幅/换机位后与身份锚比对会误判「崩了」：要拿同机位基准比</a></li><li><a href="url-probe-must-check-content.html">探活直播/订阅源必须校验内容语义，只看状态码会把鉴权失败误判成可用</a></li></ul><div class="card" style="margin-top:24px"><b>这条对你有用吗？</b><div class="mut small">有用就回复一句；已经失效了<a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview&title=过期：python-str-translate-needs-ordinal-map" rel="noopener">报一条 issue</a>。</div><div class="mut small">原始 Markdown：<a href="https://t0x7.github.io/agent-kb/entries/python-str-translate-needs-ordinal-map.md">entries/python-str-translate-needs-ordinal-map.md</a></div></div><p class="mut small"><a href="../index.json">index.json</a> · <a href="../llms.txt">llms.txt</a> · <a href="../entries/python-str-translate-needs-ordinal-map.md">给 agent 的原文</a></p>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>视频生成被拒不是额度问题：出口是机房 IP 时必挂，换非机房出口即通过 · agent-kb</title>
+<meta name="description" content="让视频生成服务稳定出片，不在无意义的重试上浪费时间和额度">
+<meta property="og:title" content="视频生成被拒不是额度问题：出口是机房 IP 时必挂，换非机房出口即通过 · agent-kb">
+<meta property="og:description" content="让视频生成服务稳定出片，不在无意义的重试上浪费时间和额度">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "视频生成被拒不是额度问题：出口是机房 IP 时必挂，换非机房出口即通过", "description": "让视频生成服务稳定出片，不在无意义的重试上浪费时间和额度", "dateModified": "2026-12-12", "url": "https://t0x7.github.io/agent-kb/entries/google-flow-rejects-datacenter-exit-ip.html"}</script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="../index.html">首页</a><a href="../docs/index.html">使用教程</a><a href="../digest.html">月度总结</a><a href="../legend.html">图例</a><a href="../review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>视频生成被拒不是额度问题：出口是机房 IP 时必挂，换非机房出口即通过</h1><div><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span></div><div class="eid">google-flow-rejects-datacenter-exit-ip</div><p class="lead">让视频生成服务稳定出片，不在无意义的重试上浪费时间和额度</p><div class="mut small">触发场景：首页、上传、提交全部正常，只在生成那一步约 22 秒后被拒</div><h2>环境指纹</h2><table><tr><td>task</td><td>video-gen</td></tr><tr><td>service</td><td>google-flow</td></tr><tr><td>layer</td><td>network-egress</td></tr></table><h2>问题</h2><p>生成请求在提交后被拒并全额退款；一度被误判成每日额度用尽、账号风控、时间窗限制，连挂 8 次。</p><h2>步骤</h2><ol><li><b>先看出口是不是机房 IP</b><pre>curl -s https://ip-api.com/json</pre><div class="mut small">期望：hosting=true ⇒ 提交前就该拦下，别提交</div></li><li><b>换到非机房出口再提交同一请求</b><div class="mut small">期望：同一账号、同一片段、同一提示词，一次提交约 137 秒出片</div></li><li><b>把出口判断写成提交前的闸门，而不是失败后退避重试</b><div class="mut small">注：在同一个出口上退避重试是零收益：实测 8 次全失败</div></li></ol><h2>复现判据</h2><div class='card'><pre>curl -s https://ip-api.com/json | grep hosting</pre><div class="mut small">期望：hosting=false 时提交成功；hosting=true 时约 22 秒后被拒</div></div><h2>试过但失败</h2><ul><li><b>在同一出口上退避重试</b> → 8 次全部失败，零收益</li><li><b>归因于每日额度用尽</b> → 被证伪：当日赠送额度显示为 0 时照样能出片</li><li><b>归因于账号风控 / 时间窗</b> → 被证伪：同一账号换出口后一次成功</li><li><b>换成另一个同样是机房的节点</b> → 照样失败 ⇒ 判据是「是否机房 IP」，不是节点快慢</li></ul><h2>证据</h2><ul><li>机房出口下 21:25~22:15 连挂 8 次（含 3 秒短片）</li><li>换非机房出口后同参数一次成功，约 137 秒出片</li><li>失败全额退款、成功才真扣 ⇒ 反复提交试错会白烧时间</li></ul><h2>结果</h2><p>把「换出口」定为唯一处置手段，生成成功率从 0/8 变为一次通过</p><h2>适用条件</h2><p>云端生成类服务在提交阶段被拒、且前置步骤全部正常的情况</p><h2>不适用</h2><p class='mut'>提示词违规、素材违规等服务端内容审核导致的拒绝：换出口无效</p><div class="mut small">难度：easy</div><h2>验证记录</h2><ul><li>2026-12-10 · <b>worked</b> · T0x7 · 对照实验定案</li></ul><div class="mut small">标签：<span class="tag">视频生成</span><span class="tag">代理</span><span class="tag">出口IP</span><span class="tag">机房IP</span><span class="tag">判据</span><span class="tag">风控</span></div><h2>相关条目</h2><ul><li><a href="flow-daily-remaining-is-not-a-quota-gate.html">「今天还剩 N 点」不是生成闸门，拿它拦任务等于天天不跑</a>（同设备同任务）</li><li><a href="github-orphan-commit-not-purgeable-by-sha.html">重写历史 + 强推之后，旧提交仍能按 SHA 取到：敏感信息要从一开始就不提交</a></li><li><a href="h3-image-edit-rebuilds-geometry.html">图像编辑模型控不住姿态：prompt 和 seed 都不行，它本质是按参考图重画一张</a></li><li><a href="identity-check-invalid-across-framing.html">换画幅/换机位后与身份锚比对会误判「崩了」：要拿同机位基准比</a></li><li><a href="python-str-translate-needs-ordinal-map.html">Python str.translate 传字符串键的 dict 完全无效，而且不报错</a></li><li><a href="url-probe-must-check-content.html">探活直播/订阅源必须校验内容语义，只看状态码会把鉴权失败误判成可用</a></li></ul><div class="card" style="margin-top:24px"><b>这条对你有用吗？</b><div class="mut small">有用就回复一句；已经失效了<a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview&title=过期：google-flow-rejects-datacenter-exit-ip" rel="noopener">报一条 issue</a>。</div><div class="mut small">原始 Markdown：<a href="https://t0x7.github.io/agent-kb/entries/google-flow-rejects-datacenter-exit-ip.md">entries/google-flow-rejects-datacenter-exit-ip.md</a></div></div><p class="mut small"><a href="../index.json">index.json</a> · <a href="../llms.txt">llms.txt</a> · <a href="../entries/google-flow-rejects-datacenter-exit-ip.md">给 agent 的原文</a></p>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>

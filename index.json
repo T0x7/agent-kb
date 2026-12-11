@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-09",
-  "count": 7,
+  "generated": "2026-12-12",
+  "count": 23,
   "site": "https://t0x7.github.io/agent-kb",
   "records": [
     {
@@ -79,6 +79,145 @@
       "markdown": "https://t0x7.github.io/agent-kb/entries/a40i-box-adb-tcp-5555.md"
     },
     {
+      "id": "adb-input-swipe-actually-works",
+      "title": "adb shell input swipe 在电视盒子上是有效的——「滑动无效」是误判",
+      "kind": "solution",
+      "status": "verified",
+      "last_verified": "2026-11-17",
+      "stale": false,
+      "goal": "在盒子上自动化操作 App 的引导页，滑到最后一页再点「开始使用」",
+      "trigger": "旧笔记写着「input swipe 无效」，于是绕远路改用 uiautomator 点坐标",
+      "problem": "旧结论说 adb 的 input swipe 在这台盒子上不起作用，实际重测是有效的；被这条错误结论白白多花了一轮。",
+      "env": {
+        "device": "tv-box",
+        "os": "android-7.1.1",
+        "task": "adb"
+      },
+      "steps": [
+        {
+          "do": "直接发滑动事件",
+          "cmd": "adb shell input swipe 300 800 900 800 300",
+          "expect": "界面发生横向滑动"
+        },
+        {
+          "do": "引导页更稳的做法是用 uiautomator 找末页的按钮再点坐标",
+          "note": "滑动有效不等于每次都能滑到目标页，按钮坐标点按更确定"
+        }
+      ],
+      "verify": {
+        "cmd": "adb shell input swipe 300 800 900 800 300 之后截图对比",
+        "expect": "截图内容发生变化 ⇒ 滑动生效"
+      },
+      "instead": null,
+      "tried_failed": [
+        {
+          "what": "相信旧笔记里的「input swipe 无效」，直接放弃这条路径",
+          "result": "多花一轮改用别的方案；实测该结论是错的"
+        }
+      ],
+      "evidence": [
+        "重测滑动生效，旧结论被推翻"
+      ],
+      "outcome": "滑动命令确认可用，自动化脚本少绕一段",
+      "applies_when": "Android 设备上的界面自动化",
+      "not_when": "滑动被顶层 ViewPager 吃掉、且没有可点按钮的场景：这时滑动确实无效，要改找可点元素",
+      "difficulty": "easy",
+      "risk": "none",
+      "warn": null,
+      "tags": [
+        "adb",
+        "android",
+        "自动化",
+        "input",
+        "误判"
+      ],
+      "verifications": [
+        {
+          "result": "worked",
+          "date": "2026-11-17",
+          "by": "T0x7"
+        }
+      ],
+      "origin": "T0x7 本机实测（推翻旧结论）",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "url": "https://t0x7.github.io/agent-kb/entries/adb-input-swipe-actually-works.html",
+      "markdown": "https://t0x7.github.io/agent-kb/entries/adb-input-swipe-actually-works.md"
+    },
+    {
+      "id": "android-adbd-runs-root-no-su",
+      "title": "Android eng 构建下 adbd 本身就以 root 跑，不需要 su 提权",
+      "kind": "solution",
+      "status": "verified",
+      "last_verified": "2026-11-17",
+      "stale": false,
+      "goal": "在一台陌生的 Android 盒子上拿到 root shell，用来装应用、看系统内部状态、做安全审计",
+      "trigger": "想当然地认为必须先装 su / SuperSU 才能提权，于是先去折腾提权工具",
+      "problem": "以为 root 必须靠 su：实际这台设备的 su 没有 setuid 位、daemonsu 是 2018 年就停更的私有守护进程，通用提权路径根本走不通。",
+      "env": {
+        "device": "tv-box",
+        "os": "android-7.1.1",
+        "build": "eng/test-keys",
+        "task": "adb"
+      },
+      "steps": [
+        {
+          "do": "先读三个属性判断构建类型，别急着找 su",
+          "cmd": "adb shell 'getprop ro.debuggable; getprop ro.secure; getprop ro.build.type'",
+          "expect": "1 / 0 / eng"
+        },
+        {
+          "do": "直接看 adb shell 的身份",
+          "cmd": "adb shell id",
+          "expect": "uid=0(root) gid=0(root)"
+        },
+        {
+          "do": "自编固件时反而应该把 SuperSU 删掉（su / daemonsu / rootservice），系统更干净",
+          "note": "adbd 已经是 root，留着第三方提权组件只是多一个攻击面"
+        }
+      ],
+      "verify": {
+        "cmd": "adb shell 'getprop ro.secure; id'",
+        "expect": "ro.secure=0 且 id 输出 uid=0(root)"
+      },
+      "instead": null,
+      "tried_failed": [
+        {
+          "what": "装 SuperSU 用 su 提权",
+          "result": "su 无 setuid 位，daemonsu 早已停更；eng 构建根本不需要它"
+        }
+      ],
+      "evidence": [
+        "实测 adb shell id 为 uid=0(root)",
+        "系统里唯一 setuid 的可执行文件是 procmem，su 不在其列"
+      ],
+      "outcome": "零成本拿到 root shell，且不需要往系统里塞任何提权组件",
+      "applies_when": "ro.debuggable=1 且 ro.secure=0 的 eng / userdebug 构建",
+      "not_when": "ro.secure=1 的量产固件：adbd 以 shell 身份跑，这条路不通，只能刷机",
+      "difficulty": "easy",
+      "risk": "low",
+      "warn": "root shell 拿到后，任何能连上 adb 的人都是 root，只在可信网络里开调试。",
+      "tags": [
+        "adb",
+        "android",
+        "root",
+        "tv-box",
+        "提权"
+      ],
+      "verifications": [
+        {
+          "result": "worked",
+          "date": "2026-11-17",
+          "by": "T0x7"
+        }
+      ],
+      "origin": "T0x7 本机实测",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "url": "https://t0x7.github.io/agent-kb/entries/android-adbd-runs-root-no-su.html",
+      "markdown": "https://t0x7.github.io/agent-kb/entries/android-adbd-runs-root-no-su.md"
+    },
+    {
       "id": "android-dev-node-perm-reset-on-boot",
       "title": "Android 设备节点权限重启后被重置：改权限要靠 init service，不能只 chmod",
       "kind": "solution",
@@ -144,6 +283,219 @@
       "updated": "2026-12-09",
       "url": "https://t0x7.github.io/agent-kb/entries/android-dev-node-perm-reset-on-boot.html",
       "markdown": "https://t0x7.github.io/agent-kb/entries/android-dev-node-perm-reset-on-boot.md"
+    },
+    {
+      "id": "apk-trim-arm64-then-resign",
+      "title": "32 位机装不上大 APK：删掉 arm64 库、zipalign、用 debug keystore 重签",
+      "kind": "solution",
+      "status": "verified",
+      "last_verified": "2026-11-17",
+      "stale": false,
+      "goal": "在只有 1GB 内存、32 位的盒子上装一个体积很大的 App",
+      "trigger": "目标 APK 同时含 v7a 与 arm64 两套库，体积翻倍且装不上",
+      "problem": "APK 里塞了 arm64 的 so 库，32 位设备用不上却占体积；直接删文件会让签名失效，安装报解析错误。",
+      "env": {
+        "device": "tv-box",
+        "os": "android-7.1.1",
+        "abi": "armeabi-v7a",
+        "task": "app-install"
+      },
+      "steps": [
+        {
+          "do": "从包里删掉 arm64 目录",
+          "cmd": "zip -d <apk> 'lib/arm64-v8a/*'",
+          "expect": "包体积明显下降"
+        },
+        {
+          "do": "对齐",
+          "cmd": "zipalign -p 4 in.apk out.apk"
+        },
+        {
+          "do": "用 debug keystore 重新签名",
+          "cmd": "apksigner sign --ks debug.keystore out.apk",
+          "expect": "v1 / v2 / v3 签名均通过"
+        }
+      ],
+      "verify": {
+        "cmd": "aapt dump badging out.apk | grep native-code && apksigner verify --print-certs out.apk",
+        "expect": "native-code 只剩 armeabi-v7a，且签名校验通过"
+      },
+      "instead": null,
+      "tried_failed": [
+        {
+          "what": "对某个 783MB 的 Unity 包做同样裁剪（降到 185MB）",
+          "result": "仍然装不上 ⇒ 该包本身不适配，裁剪法救不了，只能换 App"
+        }
+      ],
+      "evidence": [
+        "裁剪 + 重签后 v1/v2/v3 签名全部通过",
+        "但裁剪不是万能：某 Unity 包裁到 185MB 依旧安装失败"
+      ],
+      "outcome": "多数双架构包裁剪后可正常安装；不适配的包能靠这一步快速排除",
+      "applies_when": "同时含 v7a 与 arm64 库、且设备是 32 位的安装场景",
+      "not_when": "包本身为 64 位独占、或依赖 arm64 库的业务逻辑：裁剪后必然崩",
+      "difficulty": "medium",
+      "risk": "low",
+      "warn": "重签会改变签名指纹，已安装的同包名应用需要先卸载。",
+      "tags": [
+        "apk",
+        "android",
+        "zipalign",
+        "apksigner",
+        "tv-box",
+        "裁剪"
+      ],
+      "verifications": [
+        {
+          "result": "worked",
+          "date": "2026-11-17",
+          "by": "T0x7"
+        }
+      ],
+      "origin": "T0x7 本机实测",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "url": "https://t0x7.github.io/agent-kb/entries/apk-trim-arm64-then-resign.html",
+      "markdown": "https://t0x7.github.io/agent-kb/entries/apk-trim-arm64-then-resign.md"
+    },
+    {
+      "id": "armbian-not-available-for-a40i",
+      "title": "全志 A40i（sun8iw11p1）装不了 Armbian：设备库零命中 + 主线内核没有 DTS",
+      "kind": "dead-end",
+      "status": "verified",
+      "last_verified": "2026-11-17",
+      "stale": false,
+      "goal": "把这台 32 位 A40i 盒子换成干净的 Linux 系统，并且保留能 adb 调试的能力",
+      "trigger": "设备跑着 2017 年补丁级别的厂商 Android，想换成开源系统",
+      "problem": "想装 Armbian：ophub 的 Armbian 设备库里 a40 零命中（全志线只有 h6/h618 这类 64 位 SoC），主线内核也没有 sun8iw11p1 的设备树 ⇒ 根本没有可用的 Armbian 镜像。",
+      "env": {
+        "device": "tv-box",
+        "soc": "sun8iw11p1",
+        "os": "armbian",
+        "task": "os-install"
+      },
+      "steps": [
+        {
+          "do": "在 Armbian 设备库里按 SoC 搜 a40 / sun8iw11p1",
+          "expect": "0 命中"
+        },
+        {
+          "do": "查主线内核有没有该 SoC 的 DTS",
+          "expect": "没有 ⇒ 无主线支持"
+        },
+        {
+          "do": "确认三条硬约束：32 位 A7 + Mali400 + 1GB 内存 + eMMC，bootloader 是 U-Boot 2014.07 且只能走 PhoenixSuit / PhoenixCard",
+          "note": "同平台贴牌盒的识别点是板级 ID a40-p1 + exdroid"
+        }
+      ],
+      "verify": null,
+      "instead": "用同平台厂商开源的 AOSP 7.1.1 源码自编（device/softwinner/a40-p1 板级现成），删掉预装源码路径即可得到干净系统；风险最低的做法是只换 system 分区。想保留 adb 能力就必须留在 Android 系——Linux 没有 adbd。",
+      "tried_failed": [],
+      "evidence": [
+        "ophub Armbian 设备库全文检索 a40 零命中",
+        "主线内核无 sun8iw11p1 设备树"
+      ],
+      "outcome": "放弃 Armbian 方向，改走同平台 AOSP 源码自编，省掉一整轮无效刷机尝试",
+      "applies_when": "非主线内核支持的老旧全志 32 位 SoC 盒子",
+      "not_when": "h6 / h618 这类主线已支持的 64 位全志 SoC：那条路 Armbian 是能走的",
+      "difficulty": "hard",
+      "risk": "brick",
+      "warn": "整包刷写有变砖风险；先试 SD 卡启动这种零风险方式。",
+      "tags": [
+        "armbian",
+        "全志",
+        "a40i",
+        "刷机",
+        "内核",
+        "死胡同"
+      ],
+      "verifications": [
+        {
+          "result": "worked",
+          "date": "2026-11-17",
+          "by": "T0x7",
+          "note": "结论经检索与内核源码核对"
+        }
+      ],
+      "origin": "T0x7 本机实测",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "url": "https://t0x7.github.io/agent-kb/entries/armbian-not-available-for-a40i.html",
+      "markdown": "https://t0x7.github.io/agent-kb/entries/armbian-not-available-for-a40i.md"
+    },
+    {
+      "id": "captcha-fails-with-extensions-and-proxy",
+      "title": "人机验证一直过不了：广告拦截扩展 + 全局代理 + 嵌入浏览器三者任一都会挂",
+      "kind": "solution",
+      "status": "verified",
+      "last_verified": "2026-11-20",
+      "stale": false,
+      "goal": "在自动化流程里通过人机验证，拿到服务账号",
+      "trigger": "验证组件反复失败，换网络、换账号都没用",
+      "problem": "人机验证连续失败：本机同时存在三类干扰——广告拦截与脚本管理器扩展拦掉了验证商的采集脚本、全局代理让对方看到机房出口、嵌入式的面板浏览器缺少焦点与事件特征。",
+      "env": {
+        "device": "mac",
+        "task": "browser-automation",
+        "layer": "captcha"
+      },
+      "steps": [
+        {
+          "do": "起一个全新的浏览器 profile，不装任何扩展，并且直连不走代理",
+          "cmd": "open -na 'Google Chrome' --args --user-data-dir=<PATH> --no-first-run --no-proxy-server",
+          "expect": "验证组件能正常加载并通过"
+        },
+        {
+          "do": "还失败就换网络出口（手机热点），排除出口 IP 被标记",
+          "note": "代理节点 IP 与运营商共享段出口都可能被判风险"
+        }
+      ],
+      "verify": {
+        "cmd": "在无扩展、直连的浏览器里走一遍验证流程",
+        "expect": "验证通过；带扩展或走代理时同一流程必失败"
+      },
+      "instead": null,
+      "tried_failed": [
+        {
+          "what": "用日常浏览器 profile（装了广告拦截 + 脚本管理器）",
+          "result": "验证商采集脚本被拦，验证必失败"
+        },
+        {
+          "what": "走全局代理提交",
+          "result": "对方看到的是代理节点 IP，被判风险"
+        },
+        {
+          "what": "用 IDE 内嵌的面板浏览器操作",
+          "result": "焦点与事件特征不满足校验，必挂"
+        }
+      ],
+      "evidence": [
+        "三类干扰各自独立，去掉后验证通过"
+      ],
+      "outcome": "干净 profile + 直连成为自动化过验证的标准前置",
+      "applies_when": "需要通过人机验证的浏览器自动化",
+      "not_when": "纯接口调用、不需要渲染验证组件的场景",
+      "difficulty": "easy",
+      "risk": "none",
+      "warn": null,
+      "tags": [
+        "浏览器",
+        "验证码",
+        "自动化",
+        "代理",
+        "扩展"
+      ],
+      "verifications": [
+        {
+          "result": "worked",
+          "date": "2026-11-20",
+          "by": "T0x7"
+        }
+      ],
+      "origin": "T0x7 本机实测",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "url": "https://t0x7.github.io/agent-kb/entries/captcha-fails-with-extensions-and-proxy.html",
+      "markdown": "https://t0x7.github.io/agent-kb/entries/captcha-fails-with-extensions-and-proxy.md"
     },
     {
       "id": "comfyui-restart-after-docker-exit",
@@ -214,6 +566,406 @@
       "markdown": "https://t0x7.github.io/agent-kb/entries/comfyui-restart-after-docker-exit.md"
     },
     {
+      "id": "docker-hub-dns-pollution-use-mirror",
+      "title": "NAS 上拉不到镜像：Docker Hub 被 DNS 污染，配 registry-mirrors 并重启 docker",
+      "kind": "solution",
+      "status": "verified",
+      "last_verified": "2026-11-18",
+      "stale": false,
+      "goal": "在 NAS 上用 Docker 跑服务，需要从镜像仓库拉镜像",
+      "trigger": "docker pull 一直超时或解析失败，网络本身是通的",
+      "problem": "Docker Hub 域名被 DNS 污染，解析到错误地址，pull 一直失败。",
+      "env": {
+        "device": "nas",
+        "os": "qts",
+        "task": "docker"
+      },
+      "steps": [
+        {
+          "do": "在 docker 配置里加 registry-mirrors",
+          "note": "写进 daemon 配置的 registry-mirrors 数组"
+        },
+        {
+          "do": "重启 docker 服务让配置生效",
+          "cmd": "supervisorctl restart docker",
+          "expect": "重启后 pull 从镜像源成功"
+        }
+      ],
+      "verify": {
+        "cmd": "docker pull hello-world",
+        "expect": "从镜像源拉取成功，不再超时"
+      },
+      "instead": null,
+      "tried_failed": [
+        {
+          "what": "反复重试 pull、换 DNS",
+          "result": "无效，根因是域名被污染"
+        }
+      ],
+      "evidence": [
+        "配置镜像源并重启后拉取成功"
+      ],
+      "outcome": "镜像拉取恢复正常",
+      "applies_when": "国内网络环境下 Docker 拉取官方镜像失败",
+      "not_when": "私有仓库且域名未被污染的情况",
+      "difficulty": "easy",
+      "risk": "none",
+      "warn": null,
+      "tags": [
+        "docker",
+        "nas",
+        "dns",
+        "镜像源",
+        "网络"
+      ],
+      "verifications": [
+        {
+          "result": "worked",
+          "date": "2026-11-18",
+          "by": "T0x7"
+        }
+      ],
+      "origin": "T0x7 本机实测",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "url": "https://t0x7.github.io/agent-kb/entries/docker-hub-dns-pollution-use-mirror.html",
+      "markdown": "https://t0x7.github.io/agent-kb/entries/docker-hub-dns-pollution-use-mirror.md"
+    },
+    {
+      "id": "flow-daily-remaining-is-not-a-quota-gate",
+      "title": "「今天还剩 N 点」不是生成闸门，拿它拦任务等于天天不跑",
+      "kind": "dead-end",
+      "status": "verified",
+      "last_verified": "2026-12-10",
+      "stale": false,
+      "goal": "给批量生成任务加一道额度闸，避免跑到一半被拒",
+      "trigger": "活动页写着「今天还剩 0 个点数」，于是把任务全拦下了",
+      "problem": "把活动记录页的「今天还剩 N 点」当成总额度闸门：它只是每天赠送的那 50 点还剩多少，一上午就是 0，而生成扣的是月度池，拦了等于天天不跑。",
+      "env": {
+        "task": "video-gen",
+        "service": "google-flow",
+        "layer": "quota"
+      },
+      "steps": [
+        {
+          "do": "确认计费口径：月度额度 + 每天额外赠送额度，两本账",
+          "note": "活动页的「今天还剩」只反映赠送那本账"
+        },
+        {
+          "do": "实测：显示 0 时照样出片，扣的是月度余额（余额 505 → 475）"
+        }
+      ],
+      "verify": null,
+      "instead": "用账号余额做闸（账号页的月度抵用金余额），别用「今天还剩」。另外别用浏览器读额度——浏览器里登的可能是另一个账号，会跳到订阅页。",
+      "tried_failed": [],
+      "evidence": [
+        "当日赠送额度显示为 0 时仍成功出片，月度余额 505 → 475",
+        "按秒计费：720p 档 3 点/秒，10 秒片 30 点"
+      ],
+      "outcome": "闸门改读月度余额后，任务不再被误拦",
+      "applies_when": "有「每日赠送 + 月度池」双账本的订阅额度服务",
+      "not_when": "只有单一额度池的服务：那时余额即全部",
+      "difficulty": "easy",
+      "risk": "none",
+      "warn": null,
+      "tags": [
+        "额度",
+        "视频生成",
+        "闸门",
+        "误判",
+        "死胡同"
+      ],
+      "verifications": [
+        {
+          "result": "worked",
+          "date": "2026-12-10",
+          "by": "T0x7"
+        }
+      ],
+      "origin": "T0x7 本机实测",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "url": "https://t0x7.github.io/agent-kb/entries/flow-daily-remaining-is-not-a-quota-gate.html",
+      "markdown": "https://t0x7.github.io/agent-kb/entries/flow-daily-remaining-is-not-a-quota-gate.md"
+    },
+    {
+      "id": "github-orphan-commit-not-purgeable-by-sha",
+      "title": "重写历史 + 强推之后，旧提交仍能按 SHA 取到：敏感信息要从一开始就不提交",
+      "kind": "dead-end",
+      "status": "verified",
+      "last_verified": "2026-12-09",
+      "stale": false,
+      "goal": "把已经误提交到公开仓库的设备标识彻底清除",
+      "trigger": "用 filter-branch 重写历史并强推，以为已经干净了",
+      "problem": "重写历史 + 强推之后，默认分支的 git log -p 里确实 0 命中，但旧的孤儿提交仍然可以按 SHA 直接从远端取到，敏感内容还在。",
+      "env": {
+        "task": "git-history-rewrite",
+        "service": "github"
+      },
+      "steps": [
+        {
+          "do": "重写历史并强推",
+          "expect": "默认分支历史里搜不到了"
+        },
+        {
+          "do": "按旧 SHA 试着取一次",
+          "expect": "仍然能取到 ⇒ 没清干净"
+        },
+        {
+          "do": "GitHub 没有「按 SHA 立即清除」的接口",
+          "note": "只能靠仓库级删除重建，或等待平台后台回收"
+        }
+      ],
+      "verify": null,
+      "instead": "敏感信息在提交前就拦掉：写一个提交前扫描（MAC / IP / 邮箱 / 本机路径 / 凭据），命中的直接拒收。本仓库的 kb.py scan 就是这个闸门。已经被推到公开仓库的，只有删库重建才能彻底断。",
+      "tried_failed": [],
+      "evidence": [
+        "本地与远端 git log -p 检索 0 命中",
+        "但按旧 SHA 仍能取到 5 处设备标识"
+      ],
+      "outcome": "结论是前置拦截比事后清理便宜得多；本仓库因此把脱敏做成写入路径上的硬闸门",
+      "applies_when": "公开仓库里误提交了敏感信息，想事后彻底清除",
+      "not_when": "私有仓库且无人 clone 过：重写历史就够了",
+      "difficulty": "medium",
+      "risk": "none",
+      "warn": null,
+      "tags": [
+        "git",
+        "github",
+        "历史重写",
+        "敏感信息",
+        "脱敏",
+        "死胡同"
+      ],
+      "verifications": [
+        {
+          "result": "worked",
+          "date": "2026-12-09",
+          "by": "T0x7",
+          "note": "本仓库自身经历"
+        }
+      ],
+      "origin": "T0x7 本仓库实测",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "url": "https://t0x7.github.io/agent-kb/entries/github-orphan-commit-not-purgeable-by-sha.html",
+      "markdown": "https://t0x7.github.io/agent-kb/entries/github-orphan-commit-not-purgeable-by-sha.md"
+    },
+    {
+      "id": "google-flow-rejects-datacenter-exit-ip",
+      "title": "视频生成被拒不是额度问题：出口是机房 IP 时必挂，换非机房出口即通过",
+      "kind": "solution",
+      "status": "verified",
+      "last_verified": "2026-12-10",
+      "stale": false,
+      "goal": "让视频生成服务稳定出片，不在无意义的重试上浪费时间和额度",
+      "trigger": "首页、上传、提交全部正常，只在生成那一步约 22 秒后被拒",
+      "problem": "生成请求在提交后被拒并全额退款；一度被误判成每日额度用尽、账号风控、时间窗限制，连挂 8 次。",
+      "env": {
+        "task": "video-gen",
+        "service": "google-flow",
+        "layer": "network-egress"
+      },
+      "steps": [
+        {
+          "do": "先看出口是不是机房 IP",
+          "cmd": "curl -s https://ip-api.com/json",
+          "expect": "hosting=true ⇒ 提交前就该拦下，别提交"
+        },
+        {
+          "do": "换到非机房出口再提交同一请求",
+          "expect": "同一账号、同一片段、同一提示词，一次提交约 137 秒出片"
+        },
+        {
+          "do": "把出口判断写成提交前的闸门，而不是失败后退避重试",
+          "note": "在同一个出口上退避重试是零收益：实测 8 次全失败"
+        }
+      ],
+      "verify": {
+        "cmd": "curl -s https://ip-api.com/json | grep hosting",
+        "expect": "hosting=false 时提交成功；hosting=true 时约 22 秒后被拒"
+      },
+      "instead": null,
+      "tried_failed": [
+        {
+          "what": "在同一出口上退避重试",
+          "result": "8 次全部失败，零收益"
+        },
+        {
+          "what": "归因于每日额度用尽",
+          "result": "被证伪：当日赠送额度显示为 0 时照样能出片"
+        },
+        {
+          "what": "归因于账号风控 / 时间窗",
+          "result": "被证伪：同一账号换出口后一次成功"
+        },
+        {
+          "what": "换成另一个同样是机房的节点",
+          "result": "照样失败 ⇒ 判据是「是否机房 IP」，不是节点快慢"
+        }
+      ],
+      "evidence": [
+        "机房出口下 21:25~22:15 连挂 8 次（含 3 秒短片）",
+        "换非机房出口后同参数一次成功，约 137 秒出片",
+        "失败全额退款、成功才真扣 ⇒ 反复提交试错会白烧时间"
+      ],
+      "outcome": "把「换出口」定为唯一处置手段，生成成功率从 0/8 变为一次通过",
+      "applies_when": "云端生成类服务在提交阶段被拒、且前置步骤全部正常的情况",
+      "not_when": "提示词违规、素材违规等服务端内容审核导致的拒绝：换出口无效",
+      "difficulty": "easy",
+      "risk": "none",
+      "warn": null,
+      "tags": [
+        "视频生成",
+        "代理",
+        "出口IP",
+        "机房IP",
+        "判据",
+        "风控"
+      ],
+      "verifications": [
+        {
+          "result": "worked",
+          "date": "2026-12-10",
+          "by": "T0x7",
+          "note": "对照实验定案"
+        }
+      ],
+      "origin": "T0x7 本机实测",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "url": "https://t0x7.github.io/agent-kb/entries/google-flow-rejects-datacenter-exit-ip.html",
+      "markdown": "https://t0x7.github.io/agent-kb/entries/google-flow-rejects-datacenter-exit-ip.md"
+    },
+    {
+      "id": "h3-image-edit-rebuilds-geometry",
+      "title": "图像编辑模型控不住姿态：prompt 和 seed 都不行，它本质是按参考图重画一张",
+      "kind": "dead-end",
+      "status": "verified",
+      "last_verified": "2026-11-14",
+      "stale": false,
+      "goal": "让编辑模型在换机位的同时，保持参考图里主体的姿态",
+      "trigger": "想让多镜头分镜的姿态与资产图一致，于是在提示词里加硬约束",
+      "problem": "姿态既不受提示词控制，也不受 seed 控制：同 prompt 换 4 个 seed，候选两两剪影 IoU 0.95~0.985（几乎是同一张图的微调），但对源基准只有 0.41。",
+      "env": {
+        "task": "image-gen",
+        "model": "h3-image",
+        "layer": "control"
+      },
+      "steps": [
+        {
+          "do": "同参考图、同 seed，只改提示词：无约束 / 加保持姿态硬约束 / 显式写朝向",
+          "expect": "三版剪影 IoU 约 0.27、0.27、0.27 ⇒ 几乎同一张图"
+        },
+        {
+          "do": "同 prompt 换 4 个 seed",
+          "expect": "候选两两 IoU 0.95~0.985，对源基准仅 0.41 ⇒ 刷 seed 也换不来姿态"
+        }
+      ],
+      "verify": null,
+      "instead": "接受「按参考图重画一张同类图」这个本质：它总能重构几何（这正是它能换机位的原因），但输出高度稳定 ⇒ 多镜头锚帧的姿态天然连贯。要精确控姿态就改用文生图刷 seed；分镜层的验收标准改成「主体清晰 + 朝向镜头 + 场景正确 + 身份对」，而不是「姿态与资产图一致」。",
+      "tried_failed": [],
+      "evidence": [
+        "三版提示词剪影 IoU 0.2700 / 0.2696 / 0.2652",
+        "四个 seed 候选两两 IoU 0.9503~0.9850，对源基准 0.41",
+        "半约束（朝向镜头）在三版里都生效"
+      ],
+      "outcome": "不再在提示词上浪费实验轮次，验收标准改为可判定的四项",
+      "applies_when": "使用会重构主体几何的编辑类图像模型做多镜头分镜",
+      "not_when": "文生图刷 seed 仍然有效：要精确控姿态应该走那条路",
+      "difficulty": "medium",
+      "risk": "none",
+      "warn": null,
+      "tags": [
+        "图像生成",
+        "编辑模型",
+        "姿态",
+        "seed",
+        "提示词",
+        "死胡同"
+      ],
+      "verifications": [
+        {
+          "result": "worked",
+          "date": "2026-11-14",
+          "by": "T0x7",
+          "note": "两轮 A/B 实测"
+        }
+      ],
+      "origin": "T0x7 本机实测",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "url": "https://t0x7.github.io/agent-kb/entries/h3-image-edit-rebuilds-geometry.html",
+      "markdown": "https://t0x7.github.io/agent-kb/entries/h3-image-edit-rebuilds-geometry.md"
+    },
+    {
+      "id": "identity-check-invalid-across-framing",
+      "title": "换画幅/换机位后与身份锚比对会误判「崩了」：要拿同机位基准比",
+      "kind": "solution",
+      "status": "verified",
+      "last_verified": "2026-11-13",
+      "stale": false,
+      "goal": "自动化验收生成图里主角的身份是否保持一致",
+      "trigger": "分镜图与身份锚的相似度只有 0.18，看着像崩了",
+      "problem": "拿「换过画幅/机位」的生成图去和身份锚比相似度，会得到很低的分数，误判成身份崩了；实际身份完全没问题，是判据失效。",
+      "env": {
+        "task": "image-eval",
+        "layer": "acceptance"
+      },
+      "steps": [
+        {
+          "do": "同时算两组相似度：vs 身份锚、vs 资产库里同机位的基准图",
+          "expect": "对同机位基准接近 1（如 0.9991），对身份锚明显偏低（如 0.1818）⇒ 判据失效，不是身份崩"
+        },
+        {
+          "do": "换画幅/换机位的分镜图一律人眼核验，或只和同朝向基准比",
+          "note": "同朝向才可比"
+        },
+        {
+          "do": "需要更稳的判据时，只取主体 bbox 再比色相，去掉场景污染"
+        }
+      ],
+      "verify": {
+        "cmd": "对同一张生成图分别与身份锚、同机位基准计算相似度",
+        "expect": "对同机位基准显著更高 ⇒ 说明身份没问题"
+      },
+      "instead": null,
+      "tried_failed": [
+        {
+          "what": "直接用身份锚的相似度阈值当验收闸门",
+          "result": "把正常的换机位图判成身份崩，白查一轮"
+        }
+      ],
+      "evidence": [
+        "实测对身份锚 0.1818，对同机位基准 0.9991"
+      ],
+      "outcome": "验收改为「同机位基准 + 人眼核验」，误判消失",
+      "applies_when": "做生成图/分镜图的自动化身份验收",
+      "not_when": "同画幅同机位的直接复用场景：那时与身份锚直接比是有效的",
+      "difficulty": "easy",
+      "risk": "none",
+      "warn": null,
+      "tags": [
+        "验收",
+        "判据",
+        "相似度",
+        "图像生成",
+        "误判"
+      ],
+      "verifications": [
+        {
+          "result": "worked",
+          "date": "2026-11-13",
+          "by": "T0x7"
+        }
+      ],
+      "origin": "T0x7 本机实测",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "url": "https://t0x7.github.io/agent-kb/entries/identity-check-invalid-across-framing.html",
+      "markdown": "https://t0x7.github.io/agent-kb/entries/identity-check-invalid-across-framing.md"
+    },
+    {
       "id": "mps-float8-quant-emulated",
       "title": "Apple MPS 上 w4a8/float8 量化权重跑不了：激活是 float8，MPS 直接抛 TypeError",
       "kind": "dead-end",
@@ -274,6 +1026,75 @@
       "markdown": "https://t0x7.github.io/agent-kb/entries/mps-float8-quant-emulated.md"
     },
     {
+      "id": "nas-io-saturation-drops-new-tcp",
+      "title": "NAS 的 IO 被打满时会丢掉新的 TCP 连接：老会话还活着，新连接连不上",
+      "kind": "solution",
+      "status": "verified",
+      "last_verified": "2026-11-18",
+      "stale": false,
+      "goal": "在 NAS 做大批量数据迁移时保持 ssh 可用",
+      "trigger": "迁移数据时 ssh 突然连不上，ping 却正常",
+      "problem": "NAS 的 IO 饱和时，ICMP 通、已有会话仍然可用，但新的 TCP 连接会被丢弃——看起来像网络故障，实际是存储层压力。",
+      "env": {
+        "device": "nas",
+        "os": "qts",
+        "task": "ssh"
+      },
+      "steps": [
+        {
+          "do": "先分辨症状：ping 正常 + 老会话正常 + 新连接失败 ⇒ 是 IO 饱和不是网络断",
+          "expect": "三个症状同时成立"
+        },
+        {
+          "do": "用 ssh ControlMaster 常驻复用一条已建立的连接",
+          "note": "后续所有命令走同一条会话，不再受新连接被丢的影响"
+        },
+        {
+          "do": "IO 压力大的操作（如数据库重启后的 fsync）本来就可能持续数分钟，别急着判定失败"
+        }
+      ],
+      "verify": {
+        "cmd": "在 IO 打满时新建 ssh 连接，同时用已复用的 ControlMaster 会话执行命令",
+        "expect": "新连接超时，复用会话命令正常返回"
+      },
+      "instead": null,
+      "tried_failed": [
+        {
+          "what": "把症状当网络故障去查交换机和路由",
+          "result": "方向错了：ping 通说明网络没断"
+        }
+      ],
+      "evidence": [
+        "实测 ICMP 通、老会话活、新连接失败三者并存"
+      ],
+      "outcome": "靠 ControlMaster 复用会话完成整轮迁移，没有再被踢掉",
+      "applies_when": "NAS / 存储设备在高 IO 负载下的远程运维",
+      "not_when": "网络确实中断的情况：那时老会话也会断",
+      "difficulty": "easy",
+      "risk": "none",
+      "warn": null,
+      "tags": [
+        "nas",
+        "ssh",
+        "io",
+        "网络",
+        "ControlMaster",
+        "运维"
+      ],
+      "verifications": [
+        {
+          "result": "worked",
+          "date": "2026-11-18",
+          "by": "T0x7"
+        }
+      ],
+      "origin": "T0x7 本机实测",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "url": "https://t0x7.github.io/agent-kb/entries/nas-io-saturation-drops-new-tcp.html",
+      "markdown": "https://t0x7.github.io/agent-kb/entries/nas-io-saturation-drops-new-tcp.md"
+    },
+    {
       "id": "nas-tmp-64mb-tmpfs",
       "title": "别把大文件暂存到 QNAP 的 /tmp：只有 64MB tmpfs",
       "kind": "dead-end",
@@ -325,6 +1146,141 @@
       "updated": "2026-12-09",
       "url": "https://t0x7.github.io/agent-kb/entries/nas-tmp-64mb-tmpfs.html",
       "markdown": "https://t0x7.github.io/agent-kb/entries/nas-tmp-64mb-tmpfs.md"
+    },
+    {
+      "id": "python-str-translate-needs-ordinal-map",
+      "title": "Python str.translate 传字符串键的 dict 完全无效，而且不报错",
+      "kind": "solution",
+      "status": "verified",
+      "last_verified": "2026-11-17",
+      "stale": false,
+      "goal": "写一个文本规范化函数，把一批字符批量替换成另一批",
+      "trigger": "函数原样返回、什么也没替换，但用 dict.get 查单个字符又能取到值",
+      "problem": "给 str.translate 传了字符串键的 dict：它按 ord(c) 查表，字符串键永远查不到 ⇒ 静默不替换、不抛异常，极易误判成字符编码不一样。",
+      "env": {
+        "runtime": "python3",
+        "task": "text-normalize"
+      },
+      "steps": [
+        {
+          "do": "把映射表构造成 ordinal → ordinal",
+          "cmd": "TR = {ord(a): ord(b) for a, b in pairs}",
+          "expect": "translate 生效"
+        },
+        {
+          "do": "排查时别看 TR.get(字符)——它能取到值会误导你",
+          "note": "TR.get(34907) 返回 None 才是真相：表里存的是字符串键不是整数键"
+        }
+      ],
+      "verify": {
+        "cmd": "python3 -c \"print('ab'.translate({ord('a'): ord('b')}))\"",
+        "expect": "输出 bb；换成字符串键的 dict 则原样输出 ab"
+      },
+      "instead": null,
+      "tried_failed": [
+        {
+          "what": "怀疑是 Unicode 码点不一致，去查字符编码",
+          "result": "方向错了，白查一轮；真因是键类型"
+        }
+      ],
+      "evidence": [
+        "字符串键版本原样返回，整数键版本正常替换"
+      ],
+      "outcome": "改成 ordinal 映射后规范化生效",
+      "applies_when": "任何用 str.translate 做批量字符替换的 Python 代码",
+      "not_when": "用 str.replace / re.sub 的场景：不受影响",
+      "difficulty": "easy",
+      "risk": "none",
+      "warn": null,
+      "tags": [
+        "python",
+        "字符串",
+        "translate",
+        "坑",
+        "静默失败"
+      ],
+      "verifications": [
+        {
+          "result": "worked",
+          "date": "2026-11-17",
+          "by": "T0x7"
+        }
+      ],
+      "origin": "T0x7 本机实测",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "url": "https://t0x7.github.io/agent-kb/entries/python-str-translate-needs-ordinal-map.html",
+      "markdown": "https://t0x7.github.io/agent-kb/entries/python-str-translate-needs-ordinal-map.md"
+    },
+    {
+      "id": "qnap-no-rsync-use-tar-over-ssh",
+      "title": "QNAP 没有 rsync：迁移数据用 tar over ssh",
+      "kind": "solution",
+      "status": "verified",
+      "last_verified": "2026-11-18",
+      "stale": false,
+      "goal": "把 NAS 上的数据目录整体迁到另一台机器",
+      "trigger": "按惯例写 rsync 命令，发现目标机上没有这个命令",
+      "problem": "QNAP 系统不带 rsync，常规同步脚本直接跑不起来。",
+      "env": {
+        "device": "nas",
+        "os": "qts",
+        "task": "data-migration"
+      },
+      "steps": [
+        {
+          "do": "用 tar 通过 ssh 管道传输",
+          "cmd": "tar -cf - <dir> | ssh <host> 'tar -xf - -C <dest>'",
+          "expect": "目标目录出现完整文件树"
+        },
+        {
+          "do": "注意目录属主：容器数据目录常是 root:0，需要 sudo；属主按容器内 uid 对齐",
+          "note": "例如数据库容器常用 uid 999"
+        },
+        {
+          "do": "NAS 的 /tmp 只有 64MB，暂存文件放到数据卷下的隐藏目录"
+        }
+      ],
+      "verify": {
+        "cmd": "在两端分别统计文件数与总大小",
+        "expect": "两端一致"
+      },
+      "instead": null,
+      "tried_failed": [
+        {
+          "what": "直接跑 rsync",
+          "result": "命令不存在"
+        }
+      ],
+      "evidence": [
+        "tar over ssh 完成整目录迁移，两端文件数与大小一致"
+      ],
+      "outcome": "迁移完成，属主按容器 uid 修正后服务正常启动",
+      "applies_when": "没有 rsync 的设备之间做目录级迁移",
+      "not_when": "需要增量同步、且两端都有 rsync 的场景：直接用 rsync 更省",
+      "difficulty": "easy",
+      "risk": "low",
+      "warn": "覆盖目标目录前先确认目标路径，别把现有数据盖掉。",
+      "tags": [
+        "nas",
+        "qnap",
+        "tar",
+        "ssh",
+        "迁移",
+        "rsync"
+      ],
+      "verifications": [
+        {
+          "result": "worked",
+          "date": "2026-11-18",
+          "by": "T0x7"
+        }
+      ],
+      "origin": "T0x7 本机实测",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "url": "https://t0x7.github.io/agent-kb/entries/qnap-no-rsync-use-tar-over-ssh.html",
+      "markdown": "https://t0x7.github.io/agent-kb/entries/qnap-no-rsync-use-tar-over-ssh.md"
     },
     {
       "id": "qnap-qts-web-port-10301",
@@ -389,6 +1345,76 @@
       "markdown": "https://t0x7.github.io/agent-kb/entries/qnap-qts-web-port-10301.md"
     },
     {
+      "id": "tv-app-select-by-leanback-and-abi",
+      "title": "选电视版 App 只看两个 aapt 字段：leanback 启动项 + armeabi-v7a",
+      "kind": "solution",
+      "status": "verified",
+      "last_verified": "2026-11-18",
+      "stale": false,
+      "goal": "给 32 位 Android 电视盒子找一个能用遥控器操作的直播/点播 App",
+      "trigger": "下载页写着「TV版」，装上却是手机界面，遥控器根本没法用",
+      "problem": "下载页标「TV版」完全不可信：同一名字的手机版没有 leanback 启动项，遥控器无法操作；纯 arm64 的包在 32 位机上直接装不上。",
+      "env": {
+        "device": "tv-box",
+        "os": "android-7.1.1",
+        "abi": "armeabi-v7a",
+        "task": "app-install"
+      },
+      "steps": [
+        {
+          "do": "解包后看有没有 leanback 启动项：有才是真 TV 版（10 尺 UI / 遥控器）",
+          "cmd": "aapt dump badging <apk> | grep -E 'leanback-launchable-activity|launchable-activity'",
+          "expect": "出现 leanback-launchable-activity 才是 TV 版；只有 launchable-activity 就是手机版硬塞"
+        },
+        {
+          "do": "看 native-code：必须含 armeabi-v7a 或 armeabi",
+          "cmd": "aapt dump badging <apk> | grep native-code",
+          "expect": "包含 armeabi-v7a；纯 arm64 装不上"
+        }
+      ],
+      "verify": {
+        "cmd": "aapt dump badging <apk> | grep -E 'leanback-launchable-activity|native-code'",
+        "expect": "两个条件同时满足：既有 leanback 启动项，native-code 又含 armeabi-v7a"
+      },
+      "instead": null,
+      "tried_failed": [
+        {
+          "what": "按下载页标题里的「TV版」挑包",
+          "result": "装上发现是手机版界面，遥控器不可用"
+        }
+      ],
+      "evidence": [
+        "某视频 App 手机版无 leanback，官方 TV 版（另一个包名）才有",
+        "同一 App 的 v7a 与 arm64 分包可分别安装"
+      ],
+      "outcome": "按两个字段筛选后，一次装对，遥控器可正常操作",
+      "applies_when": "给 Android 电视/盒子挑 App，尤其是 32 位老设备",
+      "not_when": "已确认包名的官方渠道包：直接装即可，不必再验",
+      "difficulty": "easy",
+      "risk": "none",
+      "warn": null,
+      "tags": [
+        "android",
+        "tv-box",
+        "apk",
+        "aapt",
+        "leanback",
+        "abi"
+      ],
+      "verifications": [
+        {
+          "result": "worked",
+          "date": "2026-11-18",
+          "by": "T0x7"
+        }
+      ],
+      "origin": "T0x7 本机实测",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "url": "https://t0x7.github.io/agent-kb/entries/tv-app-select-by-leanback-and-abi.html",
+      "markdown": "https://t0x7.github.io/agent-kb/entries/tv-app-select-by-leanback-and-abi.md"
+    },
+    {
       "id": "url-probe-must-check-content",
       "title": "探活直播/订阅源必须校验内容语义，只看状态码会把鉴权失败误判成可用",
       "kind": "solution",
@@ -448,6 +1474,71 @@
       "updated": "2026-12-09",
       "url": "https://t0x7.github.io/agent-kb/entries/url-probe-must-check-content.html",
       "markdown": "https://t0x7.github.io/agent-kb/entries/url-probe-must-check-content.md"
+    },
+    {
+      "id": "video-gen-segmenting-causes-identity-drift",
+      "title": "分段生成会让主角身份漂移：能整条一次生成就别拆",
+      "kind": "solution",
+      "status": "verified",
+      "last_verified": "2026-12-10",
+      "stale": false,
+      "goal": "生成一条多镜头、主角外观保持一致的短片",
+      "trigger": "为了迁就「从中间截」的载入限制，把一条片子拆成多段分别生成",
+      "problem": "拆段后每段都是独立采样，同一主角被重新画多次：毛色深浅、花纹分布、眼睛大小、脸型都会漂，拼起来像换了好几个角色。",
+      "env": {
+        "task": "video-gen",
+        "layer": "consistency"
+      },
+      "steps": [
+        {
+          "do": "用参数面板的计费点数反推片段是否真被整条载入",
+          "expect": "点数 = 计费率 × 时长 ⇒ 与目标时长一致就是真载入"
+        },
+        {
+          "do": "能整条一次生成就整条生成",
+          "note": "拆段往往是为迁就载入限制，不是硬上限"
+        }
+      ],
+      "verify": {
+        "cmd": "读生成面板显示的 credits，与 计费率 × 目标时长 比较",
+        "expect": "两者相等 ⇒ 整条片段已载入，可一次生成"
+      },
+      "instead": null,
+      "tried_failed": [
+        {
+          "what": "在提示词里锁特征（毛色、花纹、白袜等）来压住漂移",
+          "result": "压不住，照样漂"
+        }
+      ],
+      "evidence": [
+        "同一条片子拆段生成后，两段主角外观明显不同",
+        "提示词锁特征无效"
+      ],
+      "outcome": "改为整条一次生成后，身份一致性问题消失",
+      "applies_when": "任何需要跨镜头保持角色/主体一致的生成任务",
+      "not_when": "各段主角本来就不是同一个对象、或必须分段做剪辑的场景",
+      "difficulty": "easy",
+      "risk": "none",
+      "warn": null,
+      "tags": [
+        "视频生成",
+        "一致性",
+        "身份漂移",
+        "分段",
+        "提示词"
+      ],
+      "verifications": [
+        {
+          "result": "worked",
+          "date": "2026-12-10",
+          "by": "T0x7"
+        }
+      ],
+      "origin": "T0x7 本机实测",
+      "created": "2026-12-12",
+      "updated": "2026-12-12",
+      "url": "https://t0x7.github.io/agent-kb/entries/video-gen-segmenting-causes-identity-drift.html",
+      "markdown": "https://t0x7.github.io/agent-kb/entries/video-gen-segmenting-causes-identity-drift.md"
     }
   ]
 }

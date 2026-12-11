@@ -126,4 +126,4 @@ python3 $KB review      # 待复审清单（过期条目）
 ```
 
 官网：首页 `https://t0x7.github.io/agent-kb/` · 教程 `/docs/index.html` · 图例 `/legend.html` ·
-待复审 `/review.html` · 单条原文 `/entries/<id>.md`
+月度总结 `/digest.html` · 待复审 `/review.html` · 单条原文 `/entries/<id>.md`

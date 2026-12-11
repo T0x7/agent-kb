@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NAS 的 IO 被打满时会丢掉新的 TCP 连接：老会话还活着，新连接连不上 · agent-kb</title>
+<meta name="description" content="在 NAS 做大批量数据迁移时保持 ssh 可用">
+<meta property="og:title" content="NAS 的 IO 被打满时会丢掉新的 TCP 连接：老会话还活着，新连接连不上 · agent-kb">
+<meta property="og:description" content="在 NAS 做大批量数据迁移时保持 ssh 可用">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "NAS 的 IO 被打满时会丢掉新的 TCP 连接：老会话还活着，新连接连不上", "description": "在 NAS 做大批量数据迁移时保持 ssh 可用", "dateModified": "2026-12-12", "url": "https://t0x7.github.io/agent-kb/entries/nas-io-saturation-drops-new-tcp.html"}</script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="../index.html">首页</a><a href="../docs/index.html">使用教程</a><a href="../digest.html">月度总结</a><a href="../legend.html">图例</a><a href="../review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>NAS 的 IO 被打满时会丢掉新的 TCP 连接：老会话还活着，新连接连不上</h1><div><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span></div><div class="eid">nas-io-saturation-drops-new-tcp</div><p class="lead">在 NAS 做大批量数据迁移时保持 ssh 可用</p><div class="mut small">触发场景：迁移数据时 ssh 突然连不上，ping 却正常</div><h2>环境指纹</h2><table><tr><td>device</td><td>nas</td></tr><tr><td>os</td><td>qts</td></tr><tr><td>task</td><td>ssh</td></tr></table><h2>问题</h2><p>NAS 的 IO 饱和时，ICMP 通、已有会话仍然可用，但新的 TCP 连接会被丢弃——看起来像网络故障，实际是存储层压力。</p><h2>步骤</h2><ol><li><b>先分辨症状：ping 正常 + 老会话正常 + 新连接失败 ⇒ 是 IO 饱和不是网络断</b><div class="mut small">期望：三个症状同时成立</div></li><li><b>用 ssh ControlMaster 常驻复用一条已建立的连接</b><div class="mut small">注：后续所有命令走同一条会话，不再受新连接被丢的影响</div></li><li><b>IO 压力大的操作（如数据库重启后的 fsync）本来就可能持续数分钟，别急着判定失败</b></li></ol><h2>复现判据</h2><div class='card'><pre>在 IO 打满时新建 ssh 连接，同时用已复用的 ControlMaster 会话执行命令</pre><div class="mut small">期望：新连接超时，复用会话命令正常返回</div></div><h2>试过但失败</h2><ul><li><b>把症状当网络故障去查交换机和路由</b> → 方向错了：ping 通说明网络没断</li></ul><h2>证据</h2><ul><li>实测 ICMP 通、老会话活、新连接失败三者并存</li></ul><h2>结果</h2><p>靠 ControlMaster 复用会话完成整轮迁移，没有再被踢掉</p><h2>适用条件</h2><p>NAS / 存储设备在高 IO 负载下的远程运维</p><h2>不适用</h2><p class='mut'>网络确实中断的情况：那时老会话也会断</p><div class="mut small">难度：easy</div><h2>验证记录</h2><ul><li>2026-11-18 · <b>worked</b> · T0x7</li></ul><div class="mut small">标签：<span class="tag">nas</span><span class="tag">ssh</span><span class="tag">io</span><span class="tag">网络</span><span class="tag">ControlMaster</span><span class="tag">运维</span></div><h2>相关条目</h2><ul><li><a href="docker-hub-dns-pollution-use-mirror.html">NAS 上拉不到镜像：Docker Hub 被 DNS 污染，配 registry-mirrors 并重启 docker</a></li><li><a href="nas-tmp-64mb-tmpfs.html">别把大文件暂存到 QNAP 的 /tmp：只有 64MB tmpfs</a></li><li><a href="qnap-no-rsync-use-tar-over-ssh.html">QNAP 没有 rsync：迁移数据用 tar over ssh</a></li><li><a href="qnap-qts-web-port-10301.html">QNAP QTS 5 的 Web 管理界面真实端口是 https://10301，不是 8080 也不是 443</a></li></ul><div class="card" style="margin-top:24px"><b>这条对你有用吗？</b><div class="mut small">有用就回复一句；已经失效了<a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview&title=过期：nas-io-saturation-drops-new-tcp" rel="noopener">报一条 issue</a>。</div><div class="mut small">原始 Markdown：<a href="https://t0x7.github.io/agent-kb/entries/nas-io-saturation-drops-new-tcp.md">entries/nas-io-saturation-drops-new-tcp.md</a></div></div><p class="mut small"><a href="../index.json">index.json</a> · <a href="../llms.txt">llms.txt</a> · <a href="../entries/nas-io-saturation-drops-new-tcp.md">给 agent 的原文</a></p>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>

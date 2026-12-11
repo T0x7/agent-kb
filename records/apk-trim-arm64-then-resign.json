@@ -1,0 +1,70 @@
+{
+  "id": "apk-trim-arm64-then-resign",
+  "title": "32 位机装不上大 APK：删掉 arm64 库、zipalign、用 debug keystore 重签",
+  "kind": "solution",
+  "status": "verified",
+  "last_verified": "2026-11-17",
+  "goal": "在只有 1GB 内存、32 位的盒子上装一个体积很大的 App",
+  "trigger": "目标 APK 同时含 v7a 与 arm64 两套库，体积翻倍且装不上",
+  "problem": "APK 里塞了 arm64 的 so 库，32 位设备用不上却占体积；直接删文件会让签名失效，安装报解析错误。",
+  "env": {
+    "device": "tv-box",
+    "os": "android-7.1.1",
+    "abi": "armeabi-v7a",
+    "task": "app-install"
+  },
+  "steps": [
+    {
+      "do": "从包里删掉 arm64 目录",
+      "cmd": "zip -d <apk> 'lib/arm64-v8a/*'",
+      "expect": "包体积明显下降"
+    },
+    {
+      "do": "对齐",
+      "cmd": "zipalign -p 4 in.apk out.apk"
+    },
+    {
+      "do": "用 debug keystore 重新签名",
+      "cmd": "apksigner sign --ks debug.keystore out.apk",
+      "expect": "v1 / v2 / v3 签名均通过"
+    }
+  ],
+  "verify": {
+    "cmd": "aapt dump badging out.apk | grep native-code && apksigner verify --print-certs out.apk",
+    "expect": "native-code 只剩 armeabi-v7a，且签名校验通过"
+  },
+  "tried_failed": [
+    {
+      "what": "对某个 783MB 的 Unity 包做同样裁剪（降到 185MB）",
+      "result": "仍然装不上 ⇒ 该包本身不适配，裁剪法救不了，只能换 App"
+    }
+  ],
+  "evidence": [
+    "裁剪 + 重签后 v1/v2/v3 签名全部通过",
+    "但裁剪不是万能：某 Unity 包裁到 185MB 依旧安装失败"
+  ],
+  "outcome": "多数双架构包裁剪后可正常安装；不适配的包能靠这一步快速排除",
+  "applies_when": "同时含 v7a 与 arm64 库、且设备是 32 位的安装场景",
+  "not_when": "包本身为 64 位独占、或依赖 arm64 库的业务逻辑：裁剪后必然崩",
+  "difficulty": "medium",
+  "risk": "low",
+  "warn": "重签会改变签名指纹，已安装的同包名应用需要先卸载。",
+  "tags": [
+    "apk",
+    "android",
+    "zipalign",
+    "apksigner",
+    "tv-box",
+    "裁剪"
+  ],
+  "verifications": [
+    {
+      "result": "worked",
+      "date": "2026-11-17",
+      "by": "T0x7"
+    }
+  ],
+  "origin": "T0x7 本机实测",
+  "created": "2026-12-12",
+  "updated": "2026-12-12"
+}

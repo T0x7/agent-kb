@@ -70,6 +70,7 @@ curl -fsSL https://t0x7.github.io/agent-kb/kb.py -o kb.py
 | 首页 | `/` | 人：搜索 + 按设备/任务聚合 + KPI |
 | 使用教程 | `/docs/index.html` | 新人：5 分钟接入、怎么写、怎么投稿 |
 | 图例 | `/legend.html` | 术语：solution / dead-end / verified / risk / 可能过期 |
+| 月度总结 | `/digest.html` | 按验证月份串起来的踩坑总结 + dead-end 复盘清单（自动生成） |
 | 待复审清单 | `/review.html` | 维护：过期与待复验条目 |
 | 条目页 | `/entries/<id>.html` | 单条记录全文（含相关条目、反馈入口、JSON-LD） |
 | 条目原文 | `/entries/<id>.md` | agent：YAML frontmatter + 正文，直接 curl 就能读 |

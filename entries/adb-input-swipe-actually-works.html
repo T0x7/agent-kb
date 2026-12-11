@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>adb shell input swipe 在电视盒子上是有效的——「滑动无效」是误判 · agent-kb</title>
+<meta name="description" content="在盒子上自动化操作 App 的引导页，滑到最后一页再点「开始使用」">
+<meta property="og:title" content="adb shell input swipe 在电视盒子上是有效的——「滑动无效」是误判 · agent-kb">
+<meta property="og:description" content="在盒子上自动化操作 App 的引导页，滑到最后一页再点「开始使用」">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "adb shell input swipe 在电视盒子上是有效的——「滑动无效」是误判", "description": "在盒子上自动化操作 App 的引导页，滑到最后一页再点「开始使用」", "dateModified": "2026-12-12", "url": "https://t0x7.github.io/agent-kb/entries/adb-input-swipe-actually-works.html"}</script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="../index.html">首页</a><a href="../docs/index.html">使用教程</a><a href="../digest.html">月度总结</a><a href="../legend.html">图例</a><a href="../review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>adb shell input swipe 在电视盒子上是有效的——「滑动无效」是误判</h1><div><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span></div><div class="eid">adb-input-swipe-actually-works</div><p class="lead">在盒子上自动化操作 App 的引导页，滑到最后一页再点「开始使用」</p><div class="mut small">触发场景：旧笔记写着「input swipe 无效」，于是绕远路改用 uiautomator 点坐标</div><h2>环境指纹</h2><table><tr><td>device</td><td>tv-box</td></tr><tr><td>os</td><td>android-7.1.1</td></tr><tr><td>task</td><td>adb</td></tr></table><h2>问题</h2><p>旧结论说 adb 的 input swipe 在这台盒子上不起作用，实际重测是有效的；被这条错误结论白白多花了一轮。</p><h2>步骤</h2><ol><li><b>直接发滑动事件</b><pre>adb shell input swipe 300 800 900 800 300</pre><div class="mut small">期望：界面发生横向滑动</div></li><li><b>引导页更稳的做法是用 uiautomator 找末页的按钮再点坐标</b><div class="mut small">注：滑动有效不等于每次都能滑到目标页，按钮坐标点按更确定</div></li></ol><h2>复现判据</h2><div class='card'><pre>adb shell input swipe 300 800 900 800 300 之后截图对比</pre><div class="mut small">期望：截图内容发生变化 ⇒ 滑动生效</div></div><h2>试过但失败</h2><ul><li><b>相信旧笔记里的「input swipe 无效」，直接放弃这条路径</b> → 多花一轮改用别的方案；实测该结论是错的</li></ul><h2>证据</h2><ul><li>重测滑动生效，旧结论被推翻</li></ul><h2>结果</h2><p>滑动命令确认可用，自动化脚本少绕一段</p><h2>适用条件</h2><p>Android 设备上的界面自动化</p><h2>不适用</h2><p class='mut'>滑动被顶层 ViewPager 吃掉、且没有可点按钮的场景：这时滑动确实无效，要改找可点元素</p><div class="mut small">难度：easy</div><h2>验证记录</h2><ul><li>2026-11-17 · <b>worked</b> · T0x7</li></ul><div class="mut small">标签：<span class="tag">adb</span><span class="tag">android</span><span class="tag">自动化</span><span class="tag">input</span><span class="tag">误判</span></div><h2>相关条目</h2><ul><li><a href="a40i-box-adb-tcp-5555.html">全志 A40i 电视盒子（AOSP 7.1.1 eng）开启 adb over TCP 5555 并开机自启</a>（同设备同任务）</li><li><a href="android-adbd-runs-root-no-su.html">Android eng 构建下 adbd 本身就以 root 跑，不需要 su 提权</a>（同设备同任务）</li><li><a href="android-dev-node-perm-reset-on-boot.html">Android 设备节点权限重启后被重置：改权限要靠 init service，不能只 chmod</a></li><li><a href="apk-trim-arm64-then-resign.html">32 位机装不上大 APK：删掉 arm64 库、zipalign、用 debug keystore 重签</a></li><li><a href="armbian-not-available-for-a40i.html">全志 A40i（sun8iw11p1）装不了 Armbian：设备库零命中 + 主线内核没有 DTS</a></li><li><a href="tv-app-select-by-leanback-and-abi.html">选电视版 App 只看两个 aapt 字段：leanback 启动项 + armeabi-v7a</a></li></ul><div class="card" style="margin-top:24px"><b>这条对你有用吗？</b><div class="mut small">有用就回复一句；已经失效了<a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview&title=过期：adb-input-swipe-actually-works" rel="noopener">报一条 issue</a>。</div><div class="mut small">原始 Markdown：<a href="https://t0x7.github.io/agent-kb/entries/adb-input-swipe-actually-works.md">entries/adb-input-swipe-actually-works.md</a></div></div><p class="mut small"><a href="../index.json">index.json</a> · <a href="../llms.txt">llms.txt</a> · <a href="../entries/adb-input-swipe-actually-works.md">给 agent 的原文</a></p>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>

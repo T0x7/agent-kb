@@ -1,0 +1,61 @@
+{
+  "id": "docker-hub-dns-pollution-use-mirror",
+  "title": "NAS 上拉不到镜像：Docker Hub 被 DNS 污染，配 registry-mirrors 并重启 docker",
+  "kind": "solution",
+  "status": "verified",
+  "last_verified": "2026-11-18",
+  "goal": "在 NAS 上用 Docker 跑服务，需要从镜像仓库拉镜像",
+  "trigger": "docker pull 一直超时或解析失败，网络本身是通的",
+  "problem": "Docker Hub 域名被 DNS 污染，解析到错误地址，pull 一直失败。",
+  "env": {
+    "device": "nas",
+    "os": "qts",
+    "task": "docker"
+  },
+  "steps": [
+    {
+      "do": "在 docker 配置里加 registry-mirrors",
+      "note": "写进 daemon 配置的 registry-mirrors 数组"
+    },
+    {
+      "do": "重启 docker 服务让配置生效",
+      "cmd": "supervisorctl restart docker",
+      "expect": "重启后 pull 从镜像源成功"
+    }
+  ],
+  "verify": {
+    "cmd": "docker pull hello-world",
+    "expect": "从镜像源拉取成功，不再超时"
+  },
+  "tried_failed": [
+    {
+      "what": "反复重试 pull、换 DNS",
+      "result": "无效，根因是域名被污染"
+    }
+  ],
+  "evidence": [
+    "配置镜像源并重启后拉取成功"
+  ],
+  "outcome": "镜像拉取恢复正常",
+  "applies_when": "国内网络环境下 Docker 拉取官方镜像失败",
+  "not_when": "私有仓库且域名未被污染的情况",
+  "difficulty": "easy",
+  "risk": "none",
+  "tags": [
+    "docker",
+    "nas",
+    "dns",
+    "镜像源",
+    "网络"
+  ],
+  "verifications": [
+    {
+      "result": "worked",
+      "date": "2026-11-18",
+      "by": "T0x7"
+    }
+  ],
+  "origin": "T0x7 本机实测",
+  "created": "2026-12-12",
+  "updated": "2026-12-12"
+}

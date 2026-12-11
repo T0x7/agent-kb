@@ -23,6 +23,7 @@ sys.path.insert(0, str(HERE))
 
 import kb  # noqa: E402
 from sitegen_js import INDEX_JS  # noqa: E402
+from sitegen_digest import build_digest as _build_digest  # noqa: E402
 
 SITE_NAME = "agent-kb"
 SITE_URL = "https://t0x7.github.io/agent-kb"
@@ -129,6 +130,7 @@ input[type=search]{font:inherit;padding:9px 12px;border:1px solid var(--line);bo
 
 def layout(title, desc, body, nav_on="", extra_head="", prefix=""):
     nav = [("index.html", "首页", "index"), ("docs/index.html", "使用教程", "docs"),
+           ("digest.html", "月度总结", "digest"),
            ("legend.html", "图例", "legend"), ("review.html", "待复审", "review")]
     links = ""
     for href, label, on in nav:
@@ -633,6 +635,7 @@ def build_llms(recs):
         "机器可读全量数据：index.json（结构化，含每条记录全文）",
         "条目原文：entries/<id>.md（YAML frontmatter + 正文）",
         "使用教程：docs/index.html",
+        "月度踩坑总结 + dead-end 复盘：digest.html",
         "",
         "## 条目",
         "",
@@ -669,7 +672,7 @@ def build_index_json(recs):
 def build_sitemap(recs):
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for path in ["", "docs/index.html", "legend.html", "review.html"]:
+    for path in ["", "docs/index.html", "digest.html", "legend.html", "review.html"]:
         out.append("<url><loc>" + SITE_URL + "/" + path + "</loc><changefreq>weekly</changefreq></url>")
     for r in recs:
         out.append("<url><loc>" + SITE_URL + "/entries/" + str(r.get("id")) + ".html</loc><changefreq>weekly</changefreq></url>")
@@ -705,6 +708,8 @@ def build(recs, out_dir):
         layout("使用教程", "五分钟接入 agent-kb：安装、查询、写作、投稿、脱敏。", build_docs(), "docs", "", "../"), encoding="utf-8")
     (out_dir / "legend.html").write_text(
         layout("图例", "solution / dead-end / verified / risk / 可能过期 各是什么意思。", build_legend(), "legend"), encoding="utf-8")
+    (out_dir / "digest.html").write_text(
+        layout("月度踩坑总结", "按验证月份串起来的踩坑总结与 dead-end 复盘清单。", _build_digest(recs, kb, esc, entry_card), "digest"), encoding="utf-8")
     (out_dir / "review.html").write_text(
         layout("待复审清单", "过期与待复验条目清单。", build_review(recs), "review"), encoding="utf-8")
     for r in recs:

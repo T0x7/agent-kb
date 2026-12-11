@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QNAP 没有 rsync：迁移数据用 tar over ssh · agent-kb</title>
+<meta name="description" content="把 NAS 上的数据目录整体迁到另一台机器">
+<meta property="og:title" content="QNAP 没有 rsync：迁移数据用 tar over ssh · agent-kb">
+<meta property="og:description" content="把 NAS 上的数据目录整体迁到另一台机器">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "QNAP 没有 rsync：迁移数据用 tar over ssh", "description": "把 NAS 上的数据目录整体迁到另一台机器", "dateModified": "2026-12-12", "url": "https://t0x7.github.io/agent-kb/entries/qnap-no-rsync-use-tar-over-ssh.html"}</script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="../index.html">首页</a><a href="../docs/index.html">使用教程</a><a href="../digest.html">月度总结</a><a href="../legend.html">图例</a><a href="../review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>QNAP 没有 rsync：迁移数据用 tar over ssh</h1><div><span class="badge b-verified">verified</span><span class="badge b-verified">solution</span><span class="badge b-low">已验证×1</span><span class="badge b-low">risk=low</span></div><div class="eid">qnap-no-rsync-use-tar-over-ssh</div><div class="banner b-bad">⚠ 覆盖目标目录前先确认目标路径，别把现有数据盖掉。</div><p class="lead">把 NAS 上的数据目录整体迁到另一台机器</p><div class="mut small">触发场景：按惯例写 rsync 命令，发现目标机上没有这个命令</div><h2>环境指纹</h2><table><tr><td>device</td><td>nas</td></tr><tr><td>os</td><td>qts</td></tr><tr><td>task</td><td>data-migration</td></tr></table><h2>问题</h2><p>QNAP 系统不带 rsync，常规同步脚本直接跑不起来。</p><h2>步骤</h2><ol><li><b>用 tar 通过 ssh 管道传输</b><pre>tar -cf - &lt;dir&gt; | ssh &lt;host&gt; &#x27;tar -xf - -C &lt;dest&gt;&#x27;</pre><div class="mut small">期望：目标目录出现完整文件树</div></li><li><b>注意目录属主：容器数据目录常是 root:0，需要 sudo；属主按容器内 uid 对齐</b><div class="mut small">注：例如数据库容器常用 uid 999</div></li><li><b>NAS 的 /tmp 只有 64MB，暂存文件放到数据卷下的隐藏目录</b></li></ol><h2>复现判据</h2><div class='card'><pre>在两端分别统计文件数与总大小</pre><div class="mut small">期望：两端一致</div></div><h2>试过但失败</h2><ul><li><b>直接跑 rsync</b> → 命令不存在</li></ul><h2>证据</h2><ul><li>tar over ssh 完成整目录迁移，两端文件数与大小一致</li></ul><h2>结果</h2><p>迁移完成，属主按容器 uid 修正后服务正常启动</p><h2>适用条件</h2><p>没有 rsync 的设备之间做目录级迁移</p><h2>不适用</h2><p class='mut'>需要增量同步、且两端都有 rsync 的场景：直接用 rsync 更省</p><div class="mut small">难度：easy</div><h2>验证记录</h2><ul><li>2026-11-18 · <b>worked</b> · T0x7</li></ul><div class="mut small">标签：<span class="tag">nas</span><span class="tag">qnap</span><span class="tag">tar</span><span class="tag">ssh</span><span class="tag">迁移</span><span class="tag">rsync</span></div><h2>相关条目</h2><ul><li><a href="docker-hub-dns-pollution-use-mirror.html">NAS 上拉不到镜像：Docker Hub 被 DNS 污染，配 registry-mirrors 并重启 docker</a></li><li><a href="nas-io-saturation-drops-new-tcp.html">NAS 的 IO 被打满时会丢掉新的 TCP 连接：老会话还活着，新连接连不上</a></li><li><a href="nas-tmp-64mb-tmpfs.html">别把大文件暂存到 QNAP 的 /tmp：只有 64MB tmpfs</a></li><li><a href="qnap-qts-web-port-10301.html">QNAP QTS 5 的 Web 管理界面真实端口是 https://10301，不是 8080 也不是 443</a></li></ul><div class="card" style="margin-top:24px"><b>这条对你有用吗？</b><div class="mut small">有用就回复一句；已经失效了<a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview&title=过期：qnap-no-rsync-use-tar-over-ssh" rel="noopener">报一条 issue</a>。</div><div class="mut small">原始 Markdown：<a href="https://t0x7.github.io/agent-kb/entries/qnap-no-rsync-use-tar-over-ssh.md">entries/qnap-no-rsync-use-tar-over-ssh.md</a></div></div><p class="mut small"><a href="../index.json">index.json</a> · <a href="../llms.txt">llms.txt</a> · <a href="../entries/qnap-no-rsync-use-tar-over-ssh.md">给 agent 的原文</a></p>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>

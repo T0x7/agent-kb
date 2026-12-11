@@ -1,0 +1,66 @@
+{
+  "id": "qnap-no-rsync-use-tar-over-ssh",
+  "title": "QNAP 没有 rsync：迁移数据用 tar over ssh",
+  "kind": "solution",
+  "status": "verified",
+  "last_verified": "2026-11-18",
+  "goal": "把 NAS 上的数据目录整体迁到另一台机器",
+  "trigger": "按惯例写 rsync 命令，发现目标机上没有这个命令",
+  "problem": "QNAP 系统不带 rsync，常规同步脚本直接跑不起来。",
+  "env": {
+    "device": "nas",
+    "os": "qts",
+    "task": "data-migration"
+  },
+  "steps": [
+    {
+      "do": "用 tar 通过 ssh 管道传输",
+      "cmd": "tar -cf - <dir> | ssh <host> 'tar -xf - -C <dest>'",
+      "expect": "目标目录出现完整文件树"
+    },
+    {
+      "do": "注意目录属主：容器数据目录常是 root:0，需要 sudo；属主按容器内 uid 对齐",
+      "note": "例如数据库容器常用 uid 999"
+    },
+    {
+      "do": "NAS 的 /tmp 只有 64MB，暂存文件放到数据卷下的隐藏目录"
+    }
+  ],
+  "verify": {
+    "cmd": "在两端分别统计文件数与总大小",
+    "expect": "两端一致"
+  },
+  "tried_failed": [
+    {
+      "what": "直接跑 rsync",
+      "result": "命令不存在"
+    }
+  ],
+  "evidence": [
+    "tar over ssh 完成整目录迁移，两端文件数与大小一致"
+  ],
+  "outcome": "迁移完成，属主按容器 uid 修正后服务正常启动",
+  "applies_when": "没有 rsync 的设备之间做目录级迁移",
+  "not_when": "需要增量同步、且两端都有 rsync 的场景：直接用 rsync 更省",
+  "difficulty": "easy",
+  "risk": "low",
+  "warn": "覆盖目标目录前先确认目标路径，别把现有数据盖掉。",
+  "tags": [
+    "nas",
+    "qnap",
+    "tar",
+    "ssh",
+    "迁移",
+    "rsync"
+  ],
+  "verifications": [
+    {
+      "result": "worked",
+      "date": "2026-11-18",
+      "by": "T0x7"
+    }
+  ],
+  "origin": "T0x7 本机实测",
+  "created": "2026-12-12",
+  "updated": "2026-12-12"
+}

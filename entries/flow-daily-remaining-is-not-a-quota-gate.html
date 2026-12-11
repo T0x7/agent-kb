@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>「今天还剩 N 点」不是生成闸门，拿它拦任务等于天天不跑 · agent-kb</title>
+<meta name="description" content="给批量生成任务加一道额度闸，避免跑到一半被拒">
+<meta property="og:title" content="「今天还剩 N 点」不是生成闸门，拿它拦任务等于天天不跑 · agent-kb">
+<meta property="og:description" content="给批量生成任务加一道额度闸，避免跑到一半被拒">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://t0x7.github.io/agent-kb/">
+<link rel="alternate" type="application/rss+xml" title="agent-kb" href="https://t0x7.github.io/agent-kb/feed.xml">
+<link rel="stylesheet" href="https://t0x7.github.io/agent-kb/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "「今天还剩 N 点」不是生成闸门，拿它拦任务等于天天不跑", "description": "给批量生成任务加一道额度闸，避免跑到一半被拒", "dateModified": "2026-12-12", "url": "https://t0x7.github.io/agent-kb/entries/flow-daily-remaining-is-not-a-quota-gate.html"}</script>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<nav class="top">
+<span class="brand">agent-kb</span><a href="../index.html">首页</a><a href="../docs/index.html">使用教程</a><a href="../digest.html">月度总结</a><a href="../legend.html">图例</a><a href="../review.html">待复审</a>
+<span style="flex:1"></span>
+<a href="https://github.com/T0x7/agent-kb" rel="noopener">GitHub</a>
+<a href="https://t0x7.github.io/agent-kb/index.json">index.json</a>
+<a href="https://t0x7.github.io/agent-kb/llms.txt">llms.txt</a>
+</nav>
+</div></header>
+<main class="wrap">
+<h1>「今天还剩 N 点」不是生成闸门，拿它拦任务等于天天不跑</h1><div><span class="badge b-verified">verified</span><span class="badge b-dead">dead-end</span><span class="badge b-low">已验证×1</span></div><div class="eid">flow-daily-remaining-is-not-a-quota-gate</div><p class="lead">给批量生成任务加一道额度闸，避免跑到一半被拒</p><div class="mut small">触发场景：活动页写着「今天还剩 0 个点数」，于是把任务全拦下了</div><h2>环境指纹</h2><table><tr><td>task</td><td>video-gen</td></tr><tr><td>service</td><td>google-flow</td></tr><tr><td>layer</td><td>quota</td></tr></table><h2>问题</h2><p>把活动记录页的「今天还剩 N 点」当成总额度闸门：它只是每天赠送的那 50 点还剩多少，一上午就是 0，而生成扣的是月度池，拦了等于天天不跑。</p><h2>步骤</h2><ol><li><b>确认计费口径：月度额度 + 每天额外赠送额度，两本账</b><div class="mut small">注：活动页的「今天还剩」只反映赠送那本账</div></li><li><b>实测：显示 0 时照样出片，扣的是月度余额（余额 505 → 475）</b></li></ol><h2>替代做法</h2><div class='card'>用账号余额做闸（账号页的月度抵用金余额），别用「今天还剩」。另外别用浏览器读额度——浏览器里登的可能是另一个账号，会跳到订阅页。</div><h2>证据</h2><ul><li>当日赠送额度显示为 0 时仍成功出片，月度余额 505 → 475</li><li>按秒计费：720p 档 3 点/秒，10 秒片 30 点</li></ul><h2>结果</h2><p>闸门改读月度余额后，任务不再被误拦</p><h2>适用条件</h2><p>有「每日赠送 + 月度池」双账本的订阅额度服务</p><h2>不适用</h2><p class='mut'>只有单一额度池的服务：那时余额即全部</p><div class="mut small">难度：easy</div><h2>验证记录</h2><ul><li>2026-12-10 · <b>worked</b> · T0x7</li></ul><div class="mut small">标签：<span class="tag">额度</span><span class="tag">视频生成</span><span class="tag">闸门</span><span class="tag">误判</span><span class="tag">死胡同</span></div><h2>相关条目</h2><ul><li><a href="github-orphan-commit-not-purgeable-by-sha.html">重写历史 + 强推之后，旧提交仍能按 SHA 取到：敏感信息要从一开始就不提交</a></li><li><a href="google-flow-rejects-datacenter-exit-ip.html">视频生成被拒不是额度问题：出口是机房 IP 时必挂，换非机房出口即通过</a>（同设备同任务）</li><li><a href="h3-image-edit-rebuilds-geometry.html">图像编辑模型控不住姿态：prompt 和 seed 都不行，它本质是按参考图重画一张</a></li><li><a href="identity-check-invalid-across-framing.html">换画幅/换机位后与身份锚比对会误判「崩了」：要拿同机位基准比</a></li><li><a href="python-str-translate-needs-ordinal-map.html">Python str.translate 传字符串键的 dict 完全无效，而且不报错</a></li><li><a href="url-probe-must-check-content.html">探活直播/订阅源必须校验内容语义，只看状态码会把鉴权失败误判成可用</a></li></ul><div class="card" style="margin-top:24px"><b>这条对你有用吗？</b><div class="mut small">有用就回复一句；已经失效了<a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview&title=过期：flow-daily-remaining-is-not-a-quota-gate" rel="noopener">报一条 issue</a>。</div><div class="mut small">原始 Markdown：<a href="https://t0x7.github.io/agent-kb/entries/flow-daily-remaining-is-not-a-quota-gate.md">entries/flow-daily-remaining-is-not-a-quota-gate.md</a></div></div><p class="mut small"><a href="../index.json">index.json</a> · <a href="../llms.txt">llms.txt</a> · <a href="../entries/flow-daily-remaining-is-not-a-quota-gate.md">给 agent 的原文</a></p>
+</main>
+<footer class="site"><div class="wrap">
+agent-kb · 个人可验证的 Agent 排障知识库 · 随用随查，随错随记 · <a href="https://github.com/T0x7/agent-kb" rel="noopener">源码</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Arecord&template=kb-record.md" rel="noopener">投稿</a> · <a href="https://github.com/T0x7/agent-kb/issues/new?labels=kb%3Areview" rel="noopener">报告失效</a>
+</div></footer>
+</body>
+</html>
