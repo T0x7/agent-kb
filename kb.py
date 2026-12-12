@@ -284,6 +284,16 @@ SENSITIVE_RULES = (
     ("phone-cn", "low", re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)")),
 )
 
+# 起草与入库前的补充规则：令牌类直接拒收，证件号自动脱敏
+EXTRA_RULES = (
+    ("gh-token", "high", re.compile(r"(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9]{20,}")),
+    ("gh-pat", "high", re.compile(r"(?<![A-Za-z0-9])github_pat_[A-Za-z0-9_]{20,}")),
+    ("aws-key", "high", re.compile(r"(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])")),
+    ("jwt", "high", re.compile(r"eyJ[A-Za-z0-9_-]{10,}[.]eyJ[A-Za-z0-9_-]{10,}[.][A-Za-z0-9_-]{10,}")),
+    ("idcard-cn", "medium", re.compile(r"(?<![0-9])[0-9]{17}[0-9Xx](?![0-9])")),
+)
+SENSITIVE_RULES = SENSITIVE_RULES + EXTRA_RULES
+
 REPLACEMENTS = {
     "mac": "<MAC>",
     "ipv4": "<IP>",
@@ -291,6 +301,8 @@ REPLACEMENTS = {
     "local-path": "<PATH>",
     "phone-cn": "<PHONE>",
 }
+
+REPLACEMENTS.update({"idcard-cn": "<ID>"})
 
 RULE_LABEL = {
     "private-key": "私钥内容",
@@ -302,6 +314,15 @@ RULE_LABEL = {
     "local-path": "本机绝对路径",
     "phone-cn": "手机号",
 }
+
+
+RULE_LABEL.update({
+    "gh-token": "GitHub 访问令牌",
+    "gh-pat": "GitHub 细粒度令牌",
+    "aws-key": "AWS 访问密钥",
+    "jwt": "JWT 令牌",
+    "idcard-cn": "身份证号",
+})
 
 
 def _walk_strings(obj, fn, path="$"):
@@ -953,6 +974,99 @@ def cmd_import_issues(a):
     print(f"导入 {n} 条（共扫到 {len(issues)} 个 issue）")
 
 
+DRAFTS = ROOT / 'drafts'
+
+
+def slugify(text):
+    buf = []
+    for ch in str(text).lower():
+        if ch.isascii() and ch.isalnum():
+            buf.append(ch)
+        else:
+            buf.append('-')
+    s = ''.join(buf)
+    while '--' in s:
+        s = s.replace('--', '-')
+    return s.strip('-')[:60].strip('-')
+
+
+def cmd_draft(a):
+    if a.list:
+        files = sorted(DRAFTS.glob('*.json')) if DRAFTS.exists() else []
+        for p in files:
+            try:
+                rec = json.loads(p.read_text(encoding='utf-8'))
+                title = str(rec.get('title', ''))
+            except Exception as e:
+                title = '(读取失败 ' + str(e) + ')'
+            print(p.stem + '  ' + title)
+        print('共 ' + str(len(files)) + ' 条草稿')
+        return
+    try:
+        raw = sys.stdin.read() if a.file in (None, '-') else Path(a.file).read_text(encoding='utf-8')
+        rec = json.loads(raw)
+    except Exception as e:
+        die('读入 JSON 失败：' + str(e))
+    if not isinstance(rec, dict):
+        die('草稿必须是 JSON 对象')
+    today = date.today().isoformat()
+    rec.setdefault('created', today)
+    rec['updated'] = today
+    rec.setdefault('status', 'experimental')
+    rec.pop('last_verified', None)
+    rec.pop('verifications', None)
+    rec, findings, highs = sanitize_record(rec)
+    if highs:
+        print('发现凭据类敏感信息，草稿不落盘，必须先人工处理：', file=sys.stderr)
+        for name, path in highs:
+            print('  - ' + RULE_LABEL.get(name, name) + '  @' + path, file=sys.stderr)
+        sys.exit(1)
+    if findings:
+        print('已自动脱敏：')
+        print('  ' + summarize_findings(findings))
+    rid = a.id or rec.get('id') or slugify(rec.get('title', ''))
+    if not rid or not ID_RE.match(str(rid)):
+        import hashlib
+        rid = 'draft-' + today.replace('-', '') + '-' + hashlib.sha1(raw.encode('utf-8')).hexdigest()[:6]
+    rec['id'] = rid
+    errs = validate(rec)
+    DRAFTS.mkdir(parents=True, exist_ok=True)
+    p = DRAFTS / (rid + '.json')
+    p.write_text(json.dumps(rec, ensure_ascii=False, indent=2) + chr(10), encoding='utf-8')
+    print('草稿已写入 ' + str(p))
+    if errs:
+        print('入库前还要补齐（kb.py add 会拦住）：')
+        for e in errs:
+            print('  - ' + e)
+    else:
+        print('字段齐全，可入库：python3 kb.py add ' + str(p))
+    print('草稿只在本地 drafts/ 目录，不会被 git 提交；投稿仍需用户明确同意（kb.py submit --consent）。')
+    print('状态固定为 experimental：实测复现后用 kb.py verify 记录结果，再改 status。')
+
+
+def cmd_hook_context(a):
+    try:
+        sys.stdin.read()
+    except Exception:
+        pass
+    kbpy = str(ROOT / 'kb.py')
+    print('agent-kb 起草规则：排障任务收尾时，如果这次踩的坑有复用价值，用 ' + kbpy + ' draft 起草一条记录（stdin 传 JSON）。')
+    print('draft 会自动脱敏 MAC/IP/邮箱/本机路径/手机号/身份证号；遇到私钥、令牌、密码类内容直接拒收、不落盘。')
+    print('草稿只写本地 drafts/，不入库、不上传。要投稿必须先把脱敏后的内容给用户看、拿到明确同意，再用 submit --consent。')
+    print('没有踩坑、只是闲聊或普通写代码，就不要起草。')
+
+
+def cmd_hook_stop(a):
+    try:
+        data = json.loads(sys.stdin.read() or '{}')
+    except Exception:
+        data = {}
+    if data.get('stop_hook_active'):
+        sys.exit(0)
+    print('收尾检查：这次会话有没有值得留档的排障经验？有就调用 kb.py draft 起草（自动脱敏），没有就正常结束。', file=sys.stderr)
+    sys.exit(2)
+
+
 def cmd_scan(a):
     if a.all:
         targets = sorted(RECORDS.glob("*.json")) if RECORDS.exists() else []
@@ -1143,6 +1257,18 @@ def main():
     p.add_argument("--force", action="store_true")
     p.add_argument("--no-redact", action="store_true", help="跳过自动脱敏（高危凭据仍然拒收）")
     p.set_defaults(fn=cmd_add)
+
+    p = sub.add_parser("draft", help="起草一条记录到本地 drafts/（自动脱敏，凭据拒收）")
+    p.add_argument("-f", "--file", default="-")
+    p.add_argument("--id")
+    p.add_argument("--list", action="store_true", help="列出本地草稿")
+    p.set_defaults(fn=cmd_draft)
+
+    p = sub.add_parser("hook-context", help="SessionStart 钩子：注入起草规则")
+    p.set_defaults(fn=cmd_hook_context)
+
+    p = sub.add_parser("hook-stop", help="Stop 钩子：收尾提醒起草（默认不启用）")
+    p.set_defaults(fn=cmd_hook_stop)
 
     p = sub.add_parser("scan", help="敏感信息检查（发布前闸门）")
     p.add_argument("file", nargs="?")

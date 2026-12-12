@@ -31,6 +31,19 @@ curl -fsSL https://t0x7.github.io/agent-kb/install.sh | sh
 
 不想装任何东西也行，直接读公网数据：`https://t0x7.github.io/agent-kb/index.json`。
 
+## 自动起草（脱敏优先）
+
+排障收尾时让 agent 直接起草，草稿只落在本地、不入库、不上传：
+
+```bash
+python3 kb.py draft -f rec.json     # 自动脱敏后写到 drafts/<id>.json
+python3 kb.py draft --list           # 看本地草稿
+```
+
+draft 的闸门比 add 更严：MAC / IPv4 / 邮箱 / 本机路径 / 手机号 / 身份证号自动替换；私钥、GitHub 令牌、AWS 密钥、JWT、`password=xxx` 这类凭据**直接拒收，草稿不落盘**。草稿状态固定为 `experimental`，`drafts/` 已在 .gitignore 里。
+
+配套 Hook（本机已装）：SessionStart 注入起草规则；Stop 收尾提醒默认关闭，可在 设置 → 钩子 里打开。
+
 ## 用 MCP 接入（agent 首选）
 
 一个 stdio MCP server，4 个工具：`kb_search`（环境指纹硬过滤检索）、`kb_get`（取全文）、

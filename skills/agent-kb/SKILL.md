@@ -55,6 +55,15 @@ python3 $KB new > /tmp/rec.json      # 或 --kind dead-end
 python3 $KB add -f /tmp/rec.json     # 先存本地（私有，不上传）
 ```
 
+不想直接入库就先**起草**（推荐）：草稿只写本地 `drafts/` 目录，自动脱敏，不会被 git 提交。
+
+```bash
+python3 $KB draft -f /tmp/rec.json      # 自动脱敏后写到 drafts/<id>.json，凭据类直接拒收不落盘
+python3 $KB draft --list                # 看本地草稿
+```
+
+草稿会自动去掉 `last_verified` / `verifications` 并把 status 固定成 `experimental`：没实测复现过的东西不许冒充已验证。
+
 写法要求：
 
 1. **goal 必填**：当初想达成什么。别人靠这条判断解法适不适合自己的场景——缺了这条记录基本没法复用。
@@ -92,6 +101,8 @@ python3 $KB submit /tmp/rec.json --repo T0x7/agent-kb --consent
 
 - MAC、IPv4、邮箱、本机绝对路径、手机号 → **自动替换**成 `<MAC>` `<IP>` `<EMAIL>` `<PATH>` `<PHONE>`
 - 私钥、URL 里的账号密码、`password=xxx` 这类凭据 → **直接拒收**，不会入库也不会投稿
+
+- GitHub 令牌、AWS 密钥、JWT、身份证号同样在规则里：令牌类**直接拒收**，身份证号自动替换成 `<ID>`
 
 自己先看一遍：
 
