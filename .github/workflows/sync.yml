@@ -52,7 +52,7 @@ jobs:
         run: |
           git config user.name "agent-kb bot"
           git config user.email "bot@users.noreply.github.com"
-          git add records index.json llms.txt index.html style.css legend.html review.html sitemap.xml feed.xml entries docs skills
+          git add records index.json llms.txt index.html style.css legend.html review.html digest.html sitemap.xml feed.xml entries docs skills
           git diff --staged --quiet || git commit -m "kb: sync $(date -u +%FT%TZ)"
           git pull --rebase origin main
           git push
